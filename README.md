@@ -152,23 +152,20 @@ npm run dev
 
 Website opens at `http://localhost:5173`.
 
-## Deploy on Vercel (with MongoDB Atlas Integration)
+## Deploy on Vercel (Multi-Service Project with MongoDB)
 
-This project is pre-configured for **Vercel** in **two ways**:
+This project is configured for **Vercel Services** using the root `vercel.json`:
+- **`backend`** (`root: "backend"`, `framework: "express"`, `entrypoint: "app.js"`) — serves `/api/(.*)`
+- **`frontend`** (`root: "frontend"`, `framework: "vite"`, `buildCommand: "npm run build"`, `outputDirectory: "dist"`) — serves `/(.*)`
 
-### Option A (Recommended): Single Unified Vercel Project
-Frontend and backend deploy together under one domain (zero CORS issues, `VITE_API_BASE_URL` defaults to `/api`).
-
-Files used:
-- `vercel.json` (root)
-- `api/index.js` (Vercel Serverless Function wrapping `backend/app.js`)
+Both services deploy together as **one Vercel project** under a single domain with shared environment variables and zero CORS issues (`VITE_API_BASE_URL` defaults to `/api`). No `bindings` are required because the Vite frontend runs in the browser and calls `/api/*` via the public rewrite.
 
 Steps:
 1. Push this repository to GitHub/GitLab/Bitbucket.
 2. In **Vercel**, click **Add New → Project** and import the repository (leave **Root Directory** as `.`).
-3. Connect MongoDB via **Vercel Marketplace → MongoDB Atlas** (or add `MONGODB_URI` manually in **Settings → Environment Variables**).
+3. Connect **MongoDB Atlas** via **Vercel Marketplace → MongoDB Atlas** (or add `MONGODB_URI` manually in **Settings → Environment Variables**).
 4. Add the following **Environment Variables** in Vercel:
-   - `MONGODB_URI` — your MongoDB Atlas connection string (auto-added if using the Vercel MongoDB integration)
+   - `MONGODB_URI` — your MongoDB Atlas connection string (auto-added by the Vercel MongoDB integration)
    - `JWT_SECRET` — generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
    - `JWT_EXPIRES_IN` — `12h`
    - `NODE_ENV` — `production`
@@ -181,9 +178,10 @@ Steps:
    MONGODB_URI="<your-atlas-uri>" npm run create-employee
    ```
 
-### Option B: Separate Frontend & Backend Projects
-- **Backend project**: set **Root Directory** to `backend` (uses `backend/vercel.json` + `backend/api/index.js`). Add `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `NODE_ENV=production`, and `CLIENT_URL=https://<your-frontend>.vercel.app`.
-- **Frontend project**: set **Root Directory** to `frontend` (uses `frontend/vercel.json`). Add `VITE_API_BASE_URL=https://<your-backend>.vercel.app/api`.
+To test all services together locally with Vercel CLI:
+```bash
+vercel dev
+```
 
 ## API Endpoints Overview
 
