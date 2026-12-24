@@ -128,8 +128,11 @@ export default function AdminSalesPage() {
               className="form-control"
               value={dateFilter}
               onChange={(e) => {
-                setDateFilter(e.target.value);
-                if (e.target.value) setMonthFilter('');
+                const nextDate = e.target.value;
+                setDateFilter(nextDate);
+                const nextMonth = nextDate ? '' : monthFilter;
+                if (nextDate) setMonthFilter('');
+                loadSales({ date: nextDate, month: nextMonth });
               }}
             />
           </div>
@@ -142,8 +145,11 @@ export default function AdminSalesPage() {
               className="form-control"
               value={monthFilter}
               onChange={(e) => {
-                setMonthFilter(e.target.value);
-                if (e.target.value) setDateFilter('');
+                const nextMonth = e.target.value;
+                setMonthFilter(nextMonth);
+                const nextDate = nextMonth ? '' : dateFilter;
+                if (nextMonth) setDateFilter('');
+                loadSales({ date: nextDate, month: nextMonth });
               }}
             />
           </div>

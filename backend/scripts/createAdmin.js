@@ -82,7 +82,7 @@ async function run() {
     console.error('Error: Name must be at least 2 characters.');
     process.exit(1);
   }
-  if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
+  if (!/^[a-z0-9._@-]{3,80}$/.test(username)) {
     console.error('Error: Username must be 3-40 characters (letters, numbers, ., _, -).');
     process.exit(1);
   }

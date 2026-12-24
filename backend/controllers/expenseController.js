@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Expense = require('../models/Expense');
 const {
   getTodayIST,
@@ -86,6 +87,65 @@ async function createExpense(req, res, next) {
 }
 
 /**
+ * PUT /api/expenses/:id
+ * Employee-only. Updates an expense record created today (IST).
+ * Historical records from previous dates cannot be edited.
+ */
+async function updateTodayExpense(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid expense ID.' });
+    }
+
+    const today = getTodayIST();
+    const existing = await Expense.findById(id);
+    if (!existing) {
+      return res.status(404).json({ message: 'Expense record not found.' });
+    }
+
+    if (existing.date !== today) {
+      return res.status(403).json({
+        message: `Only today's expense records (${formatDateDisplay(today)}) can be edited. Historical records are read-only.`,
+      });
+    }
+
+    const rawItemName = req.body?.itemName;
+    if (typeof rawItemName !== 'string' || !rawItemName.trim()) {
+      return res.status(400).json({ message: 'Expense item name is required.' });
+    }
+    const itemName = rawItemName.trim();
+    if (itemName.length < 2) {
+      return res.status(400).json({ message: 'Expense item name must be at least 2 characters.' });
+    }
+    if (itemName.length > 120) {
+      return res.status(400).json({ message: 'Expense item name cannot exceed 120 characters.' });
+    }
+
+    if (req.body?.amount === undefined || req.body?.amount === null || req.body?.amount === '') {
+      return res.status(400).json({ message: 'Expense amount is required.' });
+    }
+    const amountNum = Number(req.body.amount);
+    if (!Number.isFinite(amountNum) || amountNum <= 0) {
+      return res.status(400).json({ message: 'Expense amount must be a positive number greater than 0.' });
+    }
+    const amount = roundCurrency(amountNum);
+
+    existing.itemName = itemName;
+    existing.amount = amount;
+    await existing.save();
+    await existing.populate('employeeId', 'name username');
+
+    return res.status(200).json({
+      message: 'Expense updated successfully.',
+      expense: formatExpenseDoc(existing),
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
  * GET /api/expenses/today
  * Employee-only. Lists all expenses recorded today (IST) and their total.
  */
@@ -151,6 +211,7 @@ async function getExpensesByDate(req, res, next) {
 
 module.exports = {
   createExpense,
+  updateTodayExpense,
   getTodayExpenses,
   getExpensesByDate,
   formatExpenseDoc,

@@ -51,7 +51,9 @@ export default function AppLayout({ title, subtitle, children }) {
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <div className="brand-row">
-            <div className="brand-badge">E3</div>
+            <div className="brand-badge">
+              <img src="/logo.jpeg" alt="ETHREE" className="brand-logo-img" />
+            </div>
             <div>
               <div className="brand-title">ETHREE Food Court</div>
               <div className="brand-subtitle">Funzone Management</div>
@@ -93,7 +95,7 @@ export default function AppLayout({ title, subtitle, children }) {
             <div className="user-pill-name">{user?.name}</div>
             <div className="user-pill-meta">
               <span className={`role-chip ${user?.role}`}>{user?.role}</span>
-              <span>@{user?.username}</span>
+              <span>{user?.username?.includes('@') ? user.username : `@${user?.username}`}</span>
             </div>
           </div>
           <button type="button" className="logout-btn" onClick={handleLogout}>

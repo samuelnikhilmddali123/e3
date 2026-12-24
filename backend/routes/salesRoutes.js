@@ -2,6 +2,7 @@ const express = require('express');
 const { authenticate, requireRole } = require('../middleware/auth');
 const {
   createDailySales,
+  updateTodaySales,
   getTodaySales,
   getSalesByDate,
   getRecentSales,
@@ -13,6 +14,7 @@ const router = express.Router();
 router.use(authenticate, requireRole('employee'));
 
 router.post('/', createDailySales);
+router.put('/today', updateTodaySales);
 router.get('/today', getTodaySales);
 router.get('/recent', getRecentSales);
 router.get('/by-date/:date', getSalesByDate);

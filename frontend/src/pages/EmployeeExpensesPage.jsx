@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Plus, CalendarDays, User } from 'lucide-react';
+import { Plus, CalendarDays, User, Pencil, Save, X } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +12,7 @@ export default function EmployeeExpensesPage() {
   const [loading, setLoading] = useState(true);
   const [itemName, setItemName] = useState('');
   const [amount, setAmount] = useState('');
+  const [editingExpense, setEditingExpense] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -51,19 +52,43 @@ export default function EmployeeExpensesPage() {
 
     setSubmitting(true);
     try {
-      const { data } = await api.post('/expenses', {
-        itemName: trimmedName,
-        amount: numAmount,
-      });
-      setSuccess(`Expense added: ${data.expense.itemName} (${formatINR(data.expense.amount)})`);
+      if (editingExpense) {
+        const { data } = await api.put(`/expenses/${editingExpense.id}`, {
+          itemName: trimmedName,
+          amount: numAmount,
+        });
+        setSuccess(`Expense updated: ${data.expense.itemName} (${formatINR(data.expense.amount)})`);
+        setEditingExpense(null);
+      } else {
+        const { data } = await api.post('/expenses', {
+          itemName: trimmedName,
+          amount: numAmount,
+        });
+        setSuccess(`Expense added: ${data.expense.itemName} (${formatINR(data.expense.amount)})`);
+      }
       setItemName('');
       setAmount('');
       await loadExpenses();
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to add expense.'));
+      setError(getErrorMessage(err, editingExpense ? 'Failed to update expense.' : 'Failed to add expense.'));
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const startEdit = (exp) => {
+    setError('');
+    setSuccess('');
+    setEditingExpense(exp);
+    setItemName(exp.itemName);
+    setAmount(String(exp.amount));
+  };
+
+  const cancelEdit = () => {
+    setEditingExpense(null);
+    setItemName('');
+    setAmount('');
+    setError('');
   };
 
   return (
@@ -76,9 +101,19 @@ export default function EmployeeExpensesPage() {
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">Add New Expense</h2>
-              <p className="card-subtitle">Each entry is saved as a permanent record</p>
+              <h2 className="card-title">{editingExpense ? "Edit Today's Expense" : 'Add New Expense'}</h2>
+              <p className="card-subtitle">
+                {editingExpense
+                  ? "Updating today's entry — past dates remain read-only"
+                  : "Today's entries can be edited; past dates remain read-only"}
+              </p>
             </div>
+            {editingExpense && (
+              <button type="button" className="btn btn-secondary" onClick={cancelEdit} disabled={submitting}>
+                <X size={14} />
+                Cancel
+              </button>
+            )}
           </div>
           <div className="card-body">
             <AlertMessage type="success" message={success} />
@@ -123,7 +158,7 @@ export default function EmployeeExpensesPage() {
                   id="item-name"
                   type="text"
                   className="form-control"
-                  placeholder="e.g. Vegetables, Electricity, Cleaning Materials"
+                  placeholder=""
                   maxLength={120}
                   value={itemName}
                   onChange={(e) => setItemName(e.target.value)}
@@ -156,8 +191,12 @@ export default function EmployeeExpensesPage() {
                 className="btn btn-primary btn-lg btn-block"
                 disabled={submitting}
               >
-                <Plus size={16} />
-                {submitting ? 'Saving...' : 'ADD EXPENSE'}
+                {editingExpense ? <Save size={16} /> : <Plus size={16} />}
+                {submitting
+                  ? 'Saving...'
+                  : editingExpense
+                  ? 'SAVE CHANGES'
+                  : 'ADD EXPENSE'}
               </button>
             </form>
           </div>
@@ -194,15 +233,28 @@ export default function EmployeeExpensesPage() {
                     <th className="num">Amount</th>
                     <th>Employee</th>
                     <th>Time</th>
+                    <th style={{ width: 90 }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {expensesData.expenses.map((exp) => (
-                    <tr key={exp.id}>
+                    <tr key={exp.id} style={editingExpense?.id === exp.id ? { background: '#eff6ff' } : undefined}>
                       <td>{exp.itemName}</td>
                       <td className="num">{formatINR(exp.amount)}</td>
                       <td>{exp.employee?.name || '—'}</td>
                       <td style={{ color: '#64748b' }}>{formatTimeIST(exp.createdAt)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: '4px 10px', fontSize: 12 }}
+                          onClick={() => startEdit(exp)}
+                          disabled={submitting}
+                        >
+                          <Pencil size={12} />
+                          Edit
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -210,7 +262,7 @@ export default function EmployeeExpensesPage() {
                   <tr>
                     <td>Total Expenses</td>
                     <td className="num">{formatINR(expensesData.totalExpenses)}</td>
-                    <td colSpan={2} />
+                    <td colSpan={3} />
                   </tr>
                 </tfoot>
               </table>

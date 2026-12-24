@@ -8,13 +8,11 @@ const expenseSchema = new mongoose.Schema(
       trim: true,
       minlength: [2, 'Expense item name must be at least 2 characters'],
       maxlength: [120, 'Expense item name cannot exceed 120 characters'],
-      immutable: true,
     },
     amount: {
       type: Number,
       required: [true, 'Expense amount is required'],
       min: [0.01, 'Expense amount must be greater than zero'],
-      immutable: true,
     },
     date: {
       type: String,

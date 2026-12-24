@@ -264,7 +264,9 @@ export default function AdminDashboard() {
                     <td>
                       <strong>{emp.name}</strong>
                     </td>
-                    <td style={{ color: '#64748b' }}>@{emp.username}</td>
+                    <td style={{ color: '#64748b' }}>
+                      {emp.username?.includes('@') ? emp.username : `@${emp.username}`}
+                    </td>
                     <td className="num">{emp.salesDays}</td>
                     <td className="num">{formatINR(emp.qrSales)}</td>
                     <td className="num">{formatINR(emp.cashSales)}</td>

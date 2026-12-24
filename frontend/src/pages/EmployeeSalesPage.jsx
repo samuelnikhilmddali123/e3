@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { CheckCircle2, Lock, QrCode, Banknote, CalendarDays } from 'lucide-react';
+import { CheckCircle2, QrCode, Banknote, CalendarDays, Pencil, Save, X } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
 import api, { getErrorMessage } from '../services/api';
@@ -10,6 +10,7 @@ export default function EmployeeSalesPage() {
   const [loading, setLoading] = useState(true);
   const [qrAmount, setQrAmount] = useState('');
   const [cashAmount, setCashAmount] = useState('');
+  const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -59,17 +60,20 @@ export default function EmployeeSalesPage() {
 
     setSubmitting(true);
     try {
-      const { data } = await api.post('/sales', {
-        qrAmount: qrNum,
-        cashAmount: cashNum,
-      });
-      setSuccess(data.message || 'Funzone sales submitted successfully.');
+      const { data } = editing
+        ? await api.put('/sales/today', { qrAmount: qrNum, cashAmount: cashNum })
+        : await api.post('/sales', { qrAmount: qrNum, cashAmount: cashNum });
+      setSuccess(
+        data.message ||
+          (editing ? "Today's Funzone sales updated successfully." : 'Funzone sales submitted successfully.')
+      );
       setTodayState({
         date: data.sale.date,
         displayDate: data.sale.displayDate,
         submitted: true,
         sale: data.sale,
       });
+      setEditing(false);
       setQrAmount('');
       setCashAmount('');
     } catch (err) {
@@ -89,6 +93,22 @@ export default function EmployeeSalesPage() {
 
   const sale = todayState?.sale || null;
 
+  const startEdit = () => {
+    if (!sale) return;
+    setError('');
+    setSuccess('');
+    setQrAmount(String(sale.qrAmount));
+    setCashAmount(String(sale.cashAmount));
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setEditing(false);
+    setQrAmount('');
+    setCashAmount('');
+    setError('');
+  };
+
   return (
     <AppLayout
       title="Funzone Sales"
@@ -105,19 +125,19 @@ export default function EmployeeSalesPage() {
               <span>Checking today&apos;s sales status...</span>
             </div>
           </div>
-        ) : sale ? (
+        ) : sale && !editing ? (
           <div className="card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">Today&apos;s Funzone Sales Already Submitted</h2>
+                <h2 className="card-title">Today&apos;s Funzone Sales</h2>
                 <p className="card-subtitle">
-                  Only one sales submission is allowed per day across ETHREE Food Court.
+                  You can edit today&apos;s sales record anytime today. Previous dates are read-only.
                 </p>
               </div>
-              <span className="readonly-badge">
-                <Lock size={13} />
-                Submitted &amp; Locked
-              </span>
+              <button type="button" className="btn btn-primary" onClick={startEdit}>
+                <Pencil size={14} />
+                Edit Today&apos;s Sales
+              </button>
             </div>
             <div className="card-body">
               <div className="alert alert-success">
@@ -154,11 +174,19 @@ export default function EmployeeSalesPage() {
           <div className="card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">Add Today&apos;s Funzone Sales</h2>
+                <h2 className="card-title">
+                  {editing ? "Edit Today's Funzone Sales" : "Add Today's Funzone Sales"}
+                </h2>
                 <p className="card-subtitle">
-                  Date is automatically locked to today. Submitted records cannot be edited or deleted.
+                  Date is locked to today. Only today&apos;s record can be edited; past records are read-only.
                 </p>
               </div>
+              {editing && (
+                <button type="button" className="btn btn-secondary" onClick={cancelEdit} disabled={submitting}>
+                  <X size={14} />
+                  Cancel
+                </button>
+              )}
             </div>
             <div className="card-body">
               <form onSubmit={handleSubmit} noValidate>
@@ -237,7 +265,14 @@ export default function EmployeeSalesPage() {
                   className="btn btn-primary btn-lg btn-block"
                   disabled={submitting}
                 >
-                  {submitting ? 'Submitting...' : 'Submit Today\'s Funzone Sales'}
+                  {editing ? <Save size={16} /> : null}
+                  {submitting
+                    ? editing
+                      ? 'Saving Changes...'
+                      : 'Submitting...'
+                    : editing
+                    ? 'Save Changes'
+                    : "Submit Today's Funzone Sales"}
                 </button>
               </form>
             </div>

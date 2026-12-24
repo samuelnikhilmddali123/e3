@@ -12,19 +12,16 @@ const dailySalesSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'QR sales amount is required'],
       min: [0, 'QR sales amount cannot be negative'],
-      immutable: true,
     },
     cashAmount: {
       type: Number,
       required: [true, 'Cash sales amount is required'],
       min: [0, 'Cash sales amount cannot be negative'],
-      immutable: true,
     },
     totalAmount: {
       type: Number,
       required: [true, 'Total sales amount is required'],
       min: [0, 'Total sales amount cannot be negative'],
-      immutable: true,
     },
     employeeId: {
       type: mongoose.Schema.Types.ObjectId,

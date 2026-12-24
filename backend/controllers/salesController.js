@@ -117,6 +117,62 @@ async function createDailySales(req, res, next) {
 }
 
 /**
+ * PUT /api/sales/today
+ * Employee-only. Updates today's Funzone sales record.
+ * Strictly enforces server-derived IST date (only today's record can be edited).
+ */
+async function updateTodaySales(req, res, next) {
+  try {
+    const today = getTodayIST();
+
+    if (req.body?.date !== undefined && req.body?.date !== null && req.body?.date !== '') {
+      const submittedDate = normalizeDateInput(String(req.body.date));
+      if (!submittedDate) {
+        return res.status(400).json({ message: 'Invalid date format.' });
+      }
+      if (submittedDate !== today) {
+        return res.status(403).json({
+          message: `Only today's sales record (${formatDateDisplay(today)}) can be edited. Historical records are read-only.`,
+        });
+      }
+    }
+
+    const qrParsed = parseNonNegativeAmount(req.body?.qrAmount, 'QR sales amount');
+    if (qrParsed.error) {
+      return res.status(400).json({ message: qrParsed.error });
+    }
+
+    const cashParsed = parseNonNegativeAmount(req.body?.cashAmount, 'Cash sales amount');
+    if (cashParsed.error) {
+      return res.status(400).json({ message: cashParsed.error });
+    }
+
+    const qrAmount = qrParsed.value;
+    const cashAmount = cashParsed.value;
+    const totalAmount = roundCurrency(qrAmount + cashAmount);
+
+    const updated = await DailySales.findOneAndUpdate(
+      { date: today },
+      { $set: { qrAmount, cashAmount, totalAmount } },
+      { new: true, runValidators: true }
+    ).populate('employeeId', 'name username');
+
+    if (!updated) {
+      return res.status(404).json({
+        message: `No sales record found for today (${formatDateDisplay(today)}) to edit.`,
+      });
+    }
+
+    return res.status(200).json({
+      message: "Today's Funzone sales updated successfully.",
+      sale: formatSaleDoc(updated),
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
  * GET /api/sales/today
  * Employee-only. Returns today's sales record (or null) and server IST date.
  */
@@ -186,6 +242,7 @@ async function getRecentSales(req, res, next) {
 
 module.exports = {
   createDailySales,
+  updateTodaySales,
   getTodaySales,
   getSalesByDate,
   getRecentSales,

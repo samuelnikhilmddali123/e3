@@ -135,7 +135,7 @@ export default function EmployeeDashboard() {
             className={`btn ${sale ? 'btn-secondary' : 'btn-primary'}`}
           >
             {sale ? <CheckCircle2 size={16} /> : <Plus size={16} />}
-            {sale ? 'VIEW SALES' : 'ADD FUNZONE SALES'}
+            {sale ? 'VIEW / EDIT SALES' : 'ADD FUNZONE SALES'}
           </Link>
         </div>
 

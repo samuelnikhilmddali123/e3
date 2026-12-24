@@ -16,8 +16,8 @@ const userSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
       minlength: [3, 'Username must be at least 3 characters'],
-      maxlength: [40, 'Username cannot exceed 40 characters'],
-      match: [/^[a-z0-9._-]+$/, 'Username may only contain letters, numbers, dots, underscores, and hyphens'],
+      maxlength: [80, 'Username cannot exceed 80 characters'],
+      match: [/^[a-z0-9._@-]+$/, 'Username may only contain letters, numbers, dots, underscores, hyphens, and @'],
     },
     passwordHash: {
       type: String,

@@ -81,8 +81,11 @@ export default function AdminExpensesPage() {
               className="form-control"
               value={dateFilter}
               onChange={(e) => {
-                setDateFilter(e.target.value);
-                if (e.target.value) setMonthFilter('');
+                const nextDate = e.target.value;
+                setDateFilter(nextDate);
+                const nextMonth = nextDate ? '' : monthFilter;
+                if (nextDate) setMonthFilter('');
+                loadExpenses({ date: nextDate, month: nextMonth, employeeId: employeeFilter });
               }}
             />
           </div>
@@ -95,8 +98,11 @@ export default function AdminExpensesPage() {
               className="form-control"
               value={monthFilter}
               onChange={(e) => {
-                setMonthFilter(e.target.value);
-                if (e.target.value) setDateFilter('');
+                const nextMonth = e.target.value;
+                setMonthFilter(nextMonth);
+                const nextDate = nextMonth ? '' : dateFilter;
+                if (nextMonth) setDateFilter('');
+                loadExpenses({ date: nextDate, month: nextMonth, employeeId: employeeFilter });
               }}
             />
           </div>
@@ -107,12 +113,16 @@ export default function AdminExpensesPage() {
               id="exp-emp-filter"
               className="form-control"
               value={employeeFilter}
-              onChange={(e) => setEmployeeFilter(e.target.value)}
+              onChange={(e) => {
+                const nextEmp = e.target.value;
+                setEmployeeFilter(nextEmp);
+                loadExpenses({ date: dateFilter, month: monthFilter, employeeId: nextEmp });
+              }}
             >
               <option value="">All Employees</option>
               {employees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
-                  {emp.name} (@{emp.username})
+                  {emp.name} ({emp.username?.includes('@') ? emp.username : `@${emp.username}`})
                 </option>
               ))}
             </select>

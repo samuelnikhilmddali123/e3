@@ -52,7 +52,9 @@ export default function LoginPage() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="login-logo">E3</div>
+          <div className="login-logo-wrap">
+            <img src="/logo.jpeg" alt="ETHREE Food Court Logo" className="login-logo-img" />
+          </div>
           <h1>ETHREE Food Court</h1>
           <p>Funzone Sales &amp; Expense Management System</p>
         </div>
