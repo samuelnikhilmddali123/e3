@@ -11,13 +11,13 @@ const { getTodayIST, formatDateDisplay, TIMEZONE } = require('./utils/dateUtils'
 
 const app = express();
 
-// Trust Vercel / reverse proxy headers so rate limiting & IPs work accurately
+// Trust reverse proxy headers so rate limiting & IPs work accurately
 app.set('trust proxy', 1);
 
 // Security headers
 app.use(helmet());
 
-// CORS configuration (handles same-origin Vercel deployments + configured origins)
+// CORS configuration
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
   .map((o) => o.trim())
@@ -28,10 +28,6 @@ app.use(
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
-      // Allow same-project Vercel preview/production URLs if set automatically
-      if (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`) {
-        return callback(null, true);
-      }
       return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,

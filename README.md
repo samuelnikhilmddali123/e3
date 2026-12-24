@@ -152,36 +152,39 @@ npm run dev
 
 Website opens at `http://localhost:5173`.
 
-## Deploy on Vercel (Multi-Service Project with MongoDB)
+## Deploy on Cloudflare
 
-This project is configured for **Vercel Services** using the root `vercel.json`:
-- **`backend`** (`root: "backend"`, `framework: "express"`, `entrypoint: "app.js"`) — serves `/api/(.*)`
-- **`frontend`** (`root: "frontend"`, `framework: "vite"`, `buildCommand: "npm run build"`, `outputDirectory: "dist"`) — serves `/(.*)`
+### Frontend → Cloudflare Pages (Vite SPA)
+1. Push this repository to GitHub/GitLab.
+2. In **Cloudflare Dashboard → Workers & Pages → Create → Pages**, connect the repository.
+3. Configure the build:
+   - **Root directory**: `frontend`
+   - **Build command**: `npm run build`
+   - **Build output directory**: `dist`
+4. Add environment variable:
+   - `VITE_API_BASE_URL` = `https://<your-backend-api-url>/api`
+5. Click **Save and Deploy**.
 
-Both services deploy together as **one Vercel project** under a single domain with shared environment variables and zero CORS issues (`VITE_API_BASE_URL` defaults to `/api`). No `bindings` are required because the Vite frontend runs in the browser and calls `/api/*` via the public rewrite.
+*(Cloudflare Pages automatically serves `index.html` for React Router SPA routes when there is no `404.html`.)*
 
-Steps:
-1. Push this repository to GitHub/GitLab/Bitbucket.
-2. In **Vercel**, click **Add New → Project** and import the repository (leave **Root Directory** as `.`).
-3. Connect **MongoDB Atlas** via **Vercel Marketplace → MongoDB Atlas** (or add `MONGODB_URI` manually in **Settings → Environment Variables**).
-4. Add the following **Environment Variables** in Vercel:
-   - `MONGODB_URI` — your MongoDB Atlas connection string (auto-added by the Vercel MongoDB integration)
-   - `JWT_SECRET` — generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+### Backend → Node.js Host + MongoDB Atlas
+Because the backend uses **Express + Mongoose** (persistent TCP MongoDB driver), deploy `backend/` on a Node.js host such as **Render**, **Railway**, **Fly.io**, or a VPS with **Cloudflare** in front (DNS/Proxy), or use **Cloudflare Tunnel**:
+
+1. Set **Root Directory** to `backend`.
+2. **Build command**: `npm install`
+3. **Start command**: `npm start`
+4. Set environment variables:
+   - `MONGODB_URI` — your MongoDB Atlas connection string
+   - `JWT_SECRET` — generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
    - `JWT_EXPIRES_IN` — `12h`
    - `NODE_ENV` — `production`
-5. Click **Deploy**.
-6. Verify deployment at `https://<your-project>.vercel.app/api/health` (check `configured.mongoUri: true` and `configured.jwtSecret: true`).
-7. Run the CLI scripts once locally using your Atlas `MONGODB_URI` to create the first admin and employee accounts:
+   - `CLIENT_URL` — `https://<your-pages-project>.pages.dev` (your Cloudflare Pages URL)
+5. Run the CLI scripts once locally against your Atlas URI to create the first admin and employee accounts:
    ```bash
    cd backend
    MONGODB_URI="<your-atlas-uri>" npm run create-admin
    MONGODB_URI="<your-atlas-uri>" npm run create-employee
    ```
-
-To test all services together locally with Vercel CLI:
-```bash
-vercel dev
-```
 
 ## API Endpoints Overview
 
