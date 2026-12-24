@@ -1,0 +1,215 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { CalendarDays, Eye, Search } from 'lucide-react';
+import AppLayout from '../components/AppLayout';
+import AlertMessage from '../components/AlertMessage';
+import { useAuth } from '../context/AuthContext';
+import api, { getErrorMessage } from '../services/api';
+import { formatINR, formatDateDDMMYYYY, shiftISODate, formatTimeIST } from '../services/formatters';
+
+export default function EmployeeHistoryPage() {
+  const { serverDate } = useAuth();
+  const maxDate = serverDate?.iso ? shiftISODate(serverDate.iso, -1) : '';
+  const [selectedDate, setSelectedDate] = useState(maxDate);
+  const [salesResult, setSalesResult] = useState(null);
+  const [expensesResult, setExpensesResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!selectedDate && maxDate) {
+      setSelectedDate(maxDate);
+    }
+  }, [maxDate, selectedDate]);
+
+  const fetchByDate = useCallback(async (dateIso) => {
+    if (!dateIso) return;
+    setLoading(true);
+    setError('');
+    try {
+      const [salesRes, expRes] = await Promise.all([
+        api.get(`/sales/by-date/${dateIso}`),
+        api.get(`/expenses/by-date/${dateIso}`),
+      ]);
+      setSalesResult(salesRes.data);
+      setExpensesResult(expRes.data);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to load historical records.'));
+      setSalesResult(null);
+      setExpensesResult(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedDate) {
+      fetchByDate(selectedDate);
+    }
+  }, [selectedDate, fetchByDate]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    fetchByDate(selectedDate);
+  };
+
+  const sale = salesResult?.sale || null;
+  const expenses = expensesResult?.expenses || [];
+  const totalExpenses = expensesResult?.totalExpenses || 0;
+
+  return (
+    <AppLayout
+      title="Previous Records"
+      subtitle="View historical sales and expenses (strictly read-only)"
+    >
+      <div className="card">
+        <form className="filter-bar" onSubmit={handleSubmit}>
+          <div className="filter-field">
+            <label htmlFor="history-date">
+              <CalendarDays size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+              Select Date
+            </label>
+            <input
+              id="history-date"
+              type="date"
+              className="form-control"
+              value={selectedDate}
+              max={serverDate?.iso || undefined}
+              onChange={(e) => setSelectedDate(e.target.value)}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={loading || !selectedDate}>
+            <Search size={15} />
+            {loading ? 'Loading...' : 'View Records'}
+          </button>
+          <span className="readonly-badge" style={{ marginLeft: 'auto', alignSelf: 'center' }}>
+            <Eye size={13} />
+            Historical Records Are Read-Only
+          </span>
+        </form>
+      </div>
+
+      <AlertMessage type="danger" message={error} />
+
+      {loading ? (
+        <div className="card">
+          <div className="card-body" style={{ textAlign: 'center', padding: 40 }}>
+            <div className="spinner" style={{ margin: '0 auto 10px' }} />
+            <span>Loading records for {formatDateDDMMYYYY(selectedDate)}...</span>
+          </div>
+        </div>
+      ) : (
+        selectedDate && (
+          <>
+            <div className="stats-grid">
+              <div className="stat-card">
+                <span className="stat-label">Date</span>
+                <div className="stat-value" style={{ fontSize: 21 }}>
+                  {formatDateDDMMYYYY(selectedDate)}
+                </div>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">QR Sales</span>
+                <div className="stat-value">{formatINR(sale?.qrAmount || 0)}</div>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">Cash Sales</span>
+                <div className="stat-value">{formatINR(sale?.cashAmount || 0)}</div>
+              </div>
+              <div className="stat-card highlight">
+                <span className="stat-label">Total Sales</span>
+                <div className="stat-value">{formatINR(sale?.totalAmount || 0)}</div>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">Total Expenses</span>
+                <div className="stat-value">{formatINR(totalExpenses)}</div>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="card-header">
+                <h2 className="card-title">
+                  Funzone Sales — {formatDateDDMMYYYY(selectedDate)}
+                </h2>
+              </div>
+              {sale ? (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th className="num">QR Sales</th>
+                        <th className="num">Cash Sales</th>
+                        <th className="num">Total Sales</th>
+                        <th>Employee</th>
+                        <th>Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>{sale.displayDate}</td>
+                        <td className="num">{formatINR(sale.qrAmount)}</td>
+                        <td className="num">{formatINR(sale.cashAmount)}</td>
+                        <td className="num">
+                          <strong>{formatINR(sale.totalAmount)}</strong>
+                        </td>
+                        <td>{sale.employee?.name || '—'}</td>
+                        <td style={{ color: '#64748b' }}>{formatTimeIST(sale.createdAt)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="empty-state">
+                  <p>No Funzone sales record found for {formatDateDDMMYYYY(selectedDate)}.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-header">
+                <h2 className="card-title">
+                  Expenses — {formatDateDDMMYYYY(selectedDate)}
+                </h2>
+              </div>
+              {expenses.length === 0 ? (
+                <div className="empty-state">
+                  <p>No expenses recorded for {formatDateDDMMYYYY(selectedDate)}.</p>
+                </div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Expense Item</th>
+                        <th className="num">Amount</th>
+                        <th>Employee</th>
+                        <th>Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {expenses.map((exp) => (
+                        <tr key={exp.id}>
+                          <td>{exp.itemName}</td>
+                          <td className="num">{formatINR(exp.amount)}</td>
+                          <td>{exp.employee?.name || '—'}</td>
+                          <td style={{ color: '#64748b' }}>{formatTimeIST(exp.createdAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td>Total Expenses</td>
+                        <td className="num">{formatINR(totalExpenses)}</td>
+                        <td colSpan={2} />
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )}
+            </div>
+          </>
+        )
+      )}
+    </AppLayout>
+  );
+}

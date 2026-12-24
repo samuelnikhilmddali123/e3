@@ -1,0 +1,249 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  QrCode,
+  Banknote,
+  IndianRupee,
+  ReceiptIndianRupee,
+  CalendarDays,
+  Plus,
+  History,
+  CheckCircle2,
+  Clock,
+} from 'lucide-react';
+import AppLayout from '../components/AppLayout';
+import AlertMessage from '../components/AlertMessage';
+import api, { getErrorMessage } from '../services/api';
+import { formatINR, formatTimeIST } from '../services/formatters';
+
+export default function EmployeeDashboard() {
+  const [salesData, setSalesData] = useState(null);
+  const [expensesData, setExpensesData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadToday = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [salesRes, expRes] = await Promise.all([
+        api.get('/sales/today'),
+        api.get('/expenses/today'),
+      ]);
+      setSalesData(salesRes.data);
+      setExpensesData(expRes.data);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to load today\'s records.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadToday();
+  }, [loadToday]);
+
+  const sale = salesData?.sale || null;
+  const displayDate = salesData?.displayDate || expensesData?.displayDate || '—';
+  const expenses = expensesData?.expenses || [];
+  const totalExpenses = expensesData?.totalExpenses || 0;
+
+  return (
+    <AppLayout
+      title="Employee Dashboard"
+      subtitle={`Today's Funzone sales & expenses summary (${displayDate})`}
+    >
+      <AlertMessage type="danger" message={error} />
+
+      {/* Summary KPI Cards */}
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-top">
+            <span className="stat-label">Today&apos;s Date</span>
+            <span className="stat-icon">
+              <CalendarDays size={18} />
+            </span>
+          </div>
+          <div className="stat-value" style={{ fontSize: 21 }}>
+            {loading ? '...' : displayDate}
+          </div>
+          <div className="stat-hint">Asia/Kolkata (IST)</div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-top">
+            <span className="stat-label">Today&apos;s QR Sales</span>
+            <span className="stat-icon">
+              <QrCode size={18} />
+            </span>
+          </div>
+          <div className="stat-value">{loading ? '...' : formatINR(sale?.qrAmount || 0)}</div>
+          <div className="stat-hint">{sale ? 'Submitted' : 'Not submitted yet'}</div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-top">
+            <span className="stat-label">Today&apos;s Cash Sales</span>
+            <span className="stat-icon">
+              <Banknote size={18} />
+            </span>
+          </div>
+          <div className="stat-value">{loading ? '...' : formatINR(sale?.cashAmount || 0)}</div>
+          <div className="stat-hint">{sale ? 'Submitted' : 'Not submitted yet'}</div>
+        </div>
+
+        <div className="stat-card highlight">
+          <div className="stat-top">
+            <span className="stat-label">Today&apos;s Total Sales</span>
+            <span className="stat-icon">
+              <IndianRupee size={18} />
+            </span>
+          </div>
+          <div className="stat-value">{loading ? '...' : formatINR(sale?.totalAmount || 0)}</div>
+          <div className="stat-hint">
+            {sale ? `By ${sale.employee?.name || 'Employee'}` : 'QR + Cash'}
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-top">
+            <span className="stat-label">Today&apos;s Total Expenses</span>
+            <span className="stat-icon">
+              <ReceiptIndianRupee size={18} />
+            </span>
+          </div>
+          <div className="stat-value">{loading ? '...' : formatINR(totalExpenses)}</div>
+          <div className="stat-hint">
+            {expenses.length} {expenses.length === 1 ? 'entry' : 'entries'} recorded
+          </div>
+        </div>
+      </div>
+
+      {/* Two Main Action Buttons */}
+      <div className="action-grid">
+        <div className="action-card">
+          <div>
+            <h2 className="action-card-title">1. Funzone Sales</h2>
+            <p className="action-card-desc">
+              {sale
+                ? `Already submitted today (${formatINR(sale.totalAmount)}). View details.`
+                : 'Enter today\'s QR and Cash sales (one submission per day).'}
+            </p>
+          </div>
+          <Link
+            to="/employee/sales"
+            className={`btn ${sale ? 'btn-secondary' : 'btn-primary'}`}
+          >
+            {sale ? <CheckCircle2 size={16} /> : <Plus size={16} />}
+            {sale ? 'VIEW SALES' : 'ADD FUNZONE SALES'}
+          </Link>
+        </div>
+
+        <div className="action-card">
+          <div>
+            <h2 className="action-card-title">2. Expenses</h2>
+            <p className="action-card-desc">
+              Add today&apos;s expense items. Multiple entries allowed.
+            </p>
+          </div>
+          <Link to="/employee/expenses" className="btn btn-primary">
+            <Plus size={16} />
+            ADD EXPENSE
+          </Link>
+        </div>
+      </div>
+
+      {/* Today's Records */}
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Today&apos;s Records ({displayDate})</h2>
+            <p className="card-subtitle">All submitted sales and expenses for today</p>
+          </div>
+          <Link to="/employee/history" className="btn btn-secondary">
+            <History size={15} />
+            Previous Records
+          </Link>
+        </div>
+
+        <div className="card-body">
+          <h3 style={{ margin: '0 0 10px', fontSize: 13.5, color: '#334155' }}>Funzone Sales</h3>
+          {sale ? (
+            <div className="table-wrap" style={{ marginBottom: 24 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th className="num">QR Sales</th>
+                    <th className="num">Cash Sales</th>
+                    <th className="num">Total Sales</th>
+                    <th>Submitted By</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>{sale.displayDate}</td>
+                    <td className="num">{formatINR(sale.qrAmount)}</td>
+                    <td className="num">{formatINR(sale.cashAmount)}</td>
+                    <td className="num">
+                      <strong>{formatINR(sale.totalAmount)}</strong>
+                    </td>
+                    <td>{sale.employee?.name || '—'}</td>
+                    <td>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#64748b' }}>
+                        <Clock size={13} />
+                        {formatTimeIST(sale.createdAt)}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="alert alert-info" style={{ marginBottom: 24 }}>
+              <span>Today&apos;s Funzone sales have not been submitted yet.</span>
+            </div>
+          )}
+
+          <h3 style={{ margin: '0 0 10px', fontSize: 13.5, color: '#334155' }}>Expenses</h3>
+          {expenses.length === 0 ? (
+            <div className="empty-state" style={{ padding: '24px 16px' }}>
+              <p>No expenses recorded yet for today.</p>
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Expense Item</th>
+                    <th className="num">Amount</th>
+                    <th>Employee</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expenses.map((exp) => (
+                    <tr key={exp.id}>
+                      <td>{exp.itemName}</td>
+                      <td className="num">{formatINR(exp.amount)}</td>
+                      <td>{exp.employee?.name || '—'}</td>
+                      <td style={{ color: '#64748b' }}>{formatTimeIST(exp.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total Today&apos;s Expenses</td>
+                    <td className="num">{formatINR(totalExpenses)}</td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </AppLayout>
+  );
+}
