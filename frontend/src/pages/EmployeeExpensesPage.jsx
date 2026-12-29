@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Plus, CalendarDays, User, Pencil, Save, X } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
+import DailyCashSummary from '../components/DailyCashSummary';
 import { useAuth } from '../context/AuthContext';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR, formatTimeIST } from '../services/formatters';
@@ -9,6 +10,7 @@ import { formatINR, formatTimeIST } from '../services/formatters';
 export default function EmployeeExpensesPage() {
   const { user } = useAuth();
   const [expensesData, setExpensesData] = useState({ displayDate: '', totalExpenses: 0, expenses: [] });
+  const [salesState, setSalesState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [itemName, setItemName] = useState('');
   const [amount, setAmount] = useState('');
@@ -20,8 +22,12 @@ export default function EmployeeExpensesPage() {
   const loadExpenses = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get('/expenses/today');
-      setExpensesData(data);
+      const [expRes, salesRes] = await Promise.all([
+        api.get('/expenses/today'),
+        api.get('/sales/today'),
+      ]);
+      setExpensesData(expRes.data);
+      setSalesState(salesRes.data);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load today\'s expenses.'));
     } finally {
@@ -90,6 +96,13 @@ export default function EmployeeExpensesPage() {
     setAmount('');
     setError('');
   };
+
+  const pendingAmountNum = amount === '' ? 0 : Number(amount);
+  const validPendingAmount =
+    Number.isFinite(pendingAmountNum) && pendingAmountNum > 0 ? pendingAmountNum : 0;
+  const liveTotalExpenses = editingExpense
+    ? Math.max(0, Number(expensesData.totalExpenses || 0) - Number(editingExpense.amount || 0) + validPendingAmount)
+    : Number(expensesData.totalExpenses || 0) + validPendingAmount;
 
   return (
     <AppLayout
@@ -270,6 +283,26 @@ export default function EmployeeExpensesPage() {
           )}
         </div>
       </div>
+
+      {!loading && (
+        <div style={{ marginTop: 20 }}>
+          <DailyCashSummary
+            title="Today's Daily Cash Balance Summary"
+            subtitle={
+              validPendingAmount > 0
+                ? editingExpense
+                  ? 'Live preview including your edited expense amount'
+                  : 'Live preview including the expense amount you are entering'
+                : 'Updates automatically whenever expenses or sales change'
+            }
+            openingBalance={salesState?.cashBalance?.openingBalance ?? 0}
+            cashAmount={salesState?.sale?.cashAmount ?? 0}
+            qrAmount={salesState?.sale?.qrAmount ?? 0}
+            totalExpenses={liveTotalExpenses}
+            previousDayClosingBalance={salesState?.cashBalance?.previousDayClosingBalance}
+          />
+        </div>
+      )}
     </AppLayout>
   );
 }

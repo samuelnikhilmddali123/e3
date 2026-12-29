@@ -1,13 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { CheckCircle2, QrCode, Banknote, CalendarDays, Pencil, Save, X } from 'lucide-react';
+import { CheckCircle2, QrCode, Banknote, CalendarDays, Pencil, Save, X, Wallet } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
+import DailyCashSummary from '../components/DailyCashSummary';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR, formatTimeIST } from '../services/formatters';
 
 export default function EmployeeSalesPage() {
   const [todayState, setTodayState] = useState(null);
+  const [todayExpenses, setTodayExpenses] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [openingBalance, setOpeningBalance] = useState('');
   const [qrAmount, setQrAmount] = useState('');
   const [cashAmount, setCashAmount] = useState('');
   const [editing, setEditing] = useState(false);
@@ -18,8 +21,19 @@ export default function EmployeeSalesPage() {
   const fetchToday = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get('/sales/today');
+      const [salesRes, expRes] = await Promise.all([
+        api.get('/sales/today'),
+        api.get('/expenses/today'),
+      ]);
+      const data = salesRes.data;
       setTodayState(data);
+      setTodayExpenses(Number(expRes.data?.totalExpenses || 0));
+      if (!data.sale) {
+        const carry = data.cashBalance?.previousDayClosingBalance;
+        setOpeningBalance(
+          typeof carry === 'number' && Number.isFinite(carry) ? String(carry) : '0'
+        );
+      }
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to check today\'s sales status.'));
     } finally {
@@ -31,8 +45,10 @@ export default function EmployeeSalesPage() {
     fetchToday();
   }, [fetchToday]);
 
+  const parsedOpening = openingBalance === '' ? 0 : Number(openingBalance);
   const parsedQR = qrAmount === '' ? 0 : Number(qrAmount);
   const parsedCash = cashAmount === '' ? 0 : Number(cashAmount);
+  const safeOpening = Number.isFinite(parsedOpening) ? parsedOpening : 0;
   const safeQR = Number.isFinite(parsedQR) && parsedQR >= 0 ? parsedQR : 0;
   const safeCash = Number.isFinite(parsedCash) && parsedCash >= 0 ? parsedCash : 0;
   const totalPreview = Math.round((safeQR + safeCash + Number.EPSILON) * 100) / 100;
@@ -47,8 +63,13 @@ export default function EmployeeSalesPage() {
       return;
     }
 
+    const openingNum = openingBalance === '' ? 0 : Number(openingBalance);
     const qrNum = Number(qrAmount);
     const cashNum = Number(cashAmount);
+    if (!Number.isFinite(openingNum)) {
+      setError('Opening balance must be a valid number.');
+      return;
+    }
     if (!Number.isFinite(qrNum) || qrNum < 0) {
       setError('QR sales amount must be a valid non-negative number.');
       return;
@@ -60,9 +81,14 @@ export default function EmployeeSalesPage() {
 
     setSubmitting(true);
     try {
+      const payload = {
+        openingBalance: openingNum,
+        qrAmount: qrNum,
+        cashAmount: cashNum,
+      };
       const { data } = editing
-        ? await api.put('/sales/today', { qrAmount: qrNum, cashAmount: cashNum })
-        : await api.post('/sales', { qrAmount: qrNum, cashAmount: cashNum });
+        ? await api.put('/sales/today', payload)
+        : await api.post('/sales', payload);
       setSuccess(
         data.message ||
           (editing ? "Today's Funzone sales updated successfully." : 'Funzone sales submitted successfully.')
@@ -72,6 +98,7 @@ export default function EmployeeSalesPage() {
         displayDate: data.sale.displayDate,
         submitted: true,
         sale: data.sale,
+        cashBalance: data.cashBalance,
       });
       setEditing(false);
       setQrAmount('');
@@ -92,11 +119,19 @@ export default function EmployeeSalesPage() {
   };
 
   const sale = todayState?.sale || null;
+  const cashBalance = todayState?.cashBalance || null;
 
   const startEdit = () => {
     if (!sale) return;
     setError('');
     setSuccess('');
+    const currentOpening =
+      typeof cashBalance?.openingBalance === 'number'
+        ? cashBalance.openingBalance
+        : typeof sale.openingBalance === 'number'
+        ? sale.openingBalance
+        : 0;
+    setOpeningBalance(String(currentOpening));
     setQrAmount(String(sale.qrAmount));
     setCashAmount(String(sale.cashAmount));
     setEditing(true);
@@ -114,7 +149,7 @@ export default function EmployeeSalesPage() {
       title="Funzone Sales"
       subtitle="Submit today's QR & Cash collections (one submission per day)"
     >
-      <div style={{ maxWidth: 700 }}>
+      <div style={{ maxWidth: 820 }}>
         <AlertMessage type="success" message={success} />
         <AlertMessage type="danger" message={error} />
 
@@ -208,6 +243,30 @@ export default function EmployeeSalesPage() {
                   </span>
                 </div>
 
+                <div className="form-group">
+                  <label htmlFor="opening-balance" className="form-label">
+                    <Wallet size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                    Opening Balance (₹)
+                  </label>
+                  <input
+                    id="opening-balance"
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    className="form-control"
+                    placeholder="e.g. 1000"
+                    value={openingBalance}
+                    onChange={(e) => setOpeningBalance(e.target.value)}
+                    disabled={submitting}
+                  />
+                  <span className="form-hint">
+                    Cash carried forward from the previous day
+                    {typeof cashBalance?.previousDayClosingBalance === 'number'
+                      ? ` (auto-filled: ${formatINR(cashBalance.previousDayClosingBalance)})`
+                      : ''}.
+                  </span>
+                </div>
+
                 <div className="form-grid">
                   <div className="form-group">
                     <label htmlFor="qr-amount" className="form-label">
@@ -277,6 +336,26 @@ export default function EmployeeSalesPage() {
               </form>
             </div>
           </div>
+        )}
+
+        {!loading && (
+          <DailyCashSummary
+            title={editing || !sale ? 'Live Daily Cash Balance Summary' : "Today's Daily Cash Balance Summary"}
+            subtitle={
+              editing || !sale
+                ? 'Updates automatically as you type Opening Balance, Cash, or QR'
+                : 'Calculated from today\'s saved sales, opening balance & expenses'
+            }
+            openingBalance={
+              editing || !sale
+                ? safeOpening
+                : (cashBalance?.openingBalance ?? sale.openingBalance ?? 0)
+            }
+            cashAmount={editing || !sale ? safeCash : sale.cashAmount}
+            qrAmount={editing || !sale ? safeQR : sale.qrAmount}
+            totalExpenses={todayExpenses}
+            previousDayClosingBalance={cashBalance?.previousDayClosingBalance}
+          />
         )}
       </div>
     </AppLayout>

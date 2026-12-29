@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
+import DailyCashSummary from '../components/DailyCashSummary';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR, formatTimeIST } from '../services/formatters';
 
@@ -152,6 +153,19 @@ export default function EmployeeDashboard() {
           </Link>
         </div>
       </div>
+
+      {/* Daily Cash Balance Summary */}
+      {!loading && (
+        <DailyCashSummary
+          title={`Daily Cash Balance Summary (${displayDate})`}
+          subtitle="QR payments are shown in Total Sales and excluded from physical cash"
+          openingBalance={salesData?.cashBalance?.openingBalance ?? 0}
+          cashAmount={sale?.cashAmount ?? 0}
+          qrAmount={sale?.qrAmount ?? 0}
+          totalExpenses={totalExpenses}
+          previousDayClosingBalance={salesData?.cashBalance?.previousDayClosingBalance}
+        />
+      )}
 
       {/* Today's Records */}
       <div className="card">

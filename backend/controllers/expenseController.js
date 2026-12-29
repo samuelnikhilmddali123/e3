@@ -6,6 +6,7 @@ const {
   normalizeDateInput,
   roundCurrency,
 } = require('../utils/dateUtils');
+const { syncSaleClosingBalance } = require('../utils/cashBalanceUtils');
 
 function formatExpenseDoc(doc) {
   return {
@@ -76,10 +77,12 @@ async function createExpense(req, res, next) {
     });
 
     await created.populate('employeeId', 'name username');
+    const cashBalance = await syncSaleClosingBalance(today);
 
     return res.status(201).json({
       message: 'Expense added successfully.',
       expense: formatExpenseDoc(created),
+      cashBalance,
     });
   } catch (err) {
     return next(err);
@@ -135,10 +138,12 @@ async function updateTodayExpense(req, res, next) {
     existing.amount = amount;
     await existing.save();
     await existing.populate('employeeId', 'name username');
+    const cashBalance = await syncSaleClosingBalance(today);
 
     return res.status(200).json({
       message: 'Expense updated successfully.',
       expense: formatExpenseDoc(existing),
+      cashBalance,
     });
   } catch (err) {
     return next(err);

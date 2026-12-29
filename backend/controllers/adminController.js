@@ -16,6 +16,7 @@ const {
   isValidMonth,
 } = require('../utils/dateUtils');
 const { buildCSV } = require('../utils/csvUtils');
+const { getDailyBalanceForDate } = require('../utils/cashBalanceUtils');
 
 function buildEmployeeFilter(employeeId) {
   if (!employeeId) return { filter: null };
@@ -56,6 +57,7 @@ async function getSummary(req, res, next) {
       employeeSalesAgg,
       employeeExpenseAgg,
       employees,
+      todayCashBalance,
     ] = await Promise.all([
       DailySales.aggregate([
         { $match: salesQuery },
@@ -126,6 +128,7 @@ async function getSummary(req, res, next) {
         },
       ]),
       User.find({ role: 'employee' }).select('name username createdAt').sort({ name: 1 }),
+      getDailyBalanceForDate(today),
     ]);
 
     const s = salesAgg[0] || { qrCollections: 0, cashCollections: 0, totalSales: 0, daysCount: 0 };
@@ -171,13 +174,17 @@ async function getSummary(req, res, next) {
         salesDaysCount: s.daysCount,
         expenseCount: e.expenseCount,
       },
+      todayCashBalance,
       periods: {
         daily: {
           label: formatDateDisplay(today),
+          openingBalance: todayCashBalance.openingBalance,
           totalSales: roundCurrency(todaySalesAgg[0]?.total || 0),
           qrSales: roundCurrency(todaySalesAgg[0]?.qr || 0),
           cashSales: roundCurrency(todaySalesAgg[0]?.cash || 0),
+          availableCash: todayCashBalance.availableCash,
           totalExpenses: roundCurrency(todayExpenseAgg[0]?.total || 0),
+          closingBalance: todayCashBalance.closingBalance,
           netBalance: roundCurrency((todaySalesAgg[0]?.total || 0) - (todayExpenseAgg[0]?.total || 0)),
         },
         weekly: {
@@ -515,6 +522,47 @@ async function generateReportData(queryParams) {
     'net-balance': 'Net Balance Report',
   };
 
+  if (type === 'daily') {
+    const dailyCashBalance = await getDailyBalanceForDate(startDate);
+    return {
+      type,
+      title: titleMap[type],
+      periodLabel,
+      startDate,
+      endDate,
+      summary: {
+        ...summary,
+        openingBalance: dailyCashBalance.openingBalance,
+        availableCash: dailyCashBalance.availableCash,
+        closingBalance: dailyCashBalance.closingBalance,
+      },
+      columns: [
+        'Date',
+        'Opening Balance (₹)',
+        'Cash Sales (₹)',
+        'QR Sales (₹)',
+        'Total Sales (₹)',
+        'Available Cash (₹)',
+        'Expenses (₹)',
+        'Closing Balance (₹)',
+        'Sales Employee',
+      ],
+      rows: [
+        [
+          formatDateDisplay(startDate),
+          dailyCashBalance.openingBalance,
+          dailyCashBalance.cashAmount,
+          dailyCashBalance.qrAmount,
+          dailyCashBalance.totalSales,
+          dailyCashBalance.availableCash,
+          dailyCashBalance.totalExpenses,
+          dailyCashBalance.closingBalance,
+          combinedRows[0]?.salesEmployee || '-',
+        ],
+      ],
+    };
+  }
+
   return {
     type,
     title: titleMap[type],
@@ -568,6 +616,18 @@ async function exportReportCSV(req, res, next) {
         ? ['TOTAL', report.summary.totalCash, '']
         : report.type === 'expense'
         ? ['TOTAL', '', report.summary.totalExpenses, '']
+        : report.type === 'daily'
+        ? [
+            'TOTAL',
+            report.summary.openingBalance,
+            report.summary.totalCash,
+            report.summary.totalQR,
+            report.summary.totalSales,
+            report.summary.availableCash,
+            report.summary.totalExpenses,
+            report.summary.closingBalance,
+            '',
+          ]
         : [
             'TOTAL',
             report.summary.totalQR,

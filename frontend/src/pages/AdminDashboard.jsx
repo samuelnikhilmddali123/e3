@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
+import DailyCashSummary from '../components/DailyCashSummary';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR } from '../services/formatters';
 
@@ -46,6 +47,7 @@ export default function AdminDashboard() {
     expenseCount: 0,
   };
   const periods = data?.periods || {};
+  const todayCashBalance = data?.todayCashBalance || null;
   const employees = data?.employeeBreakdown || [];
 
   return (
@@ -122,6 +124,19 @@ export default function AdminDashboard() {
           <div className="stat-hint">Total Sales − Total Expenses</div>
         </div>
       </div>
+
+      {/* Today's Daily Cash Balance Summary */}
+      {!loading && todayCashBalance && (
+        <DailyCashSummary
+          title={`Today's Cash Balance Summary (${periods.daily?.label || data?.serverDate?.display || ''})`}
+          subtitle="Read-only physical cash reconciliation (QR excluded from cash balance)"
+          openingBalance={todayCashBalance.openingBalance}
+          cashAmount={todayCashBalance.cashAmount}
+          qrAmount={todayCashBalance.qrAmount}
+          totalExpenses={todayCashBalance.totalExpenses}
+          previousDayClosingBalance={todayCashBalance.previousDayClosingBalance}
+        />
+      )}
 
       {/* Daily / Weekly / Monthly Snapshot */}
       {!loading && periods.daily && (

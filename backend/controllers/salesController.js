@@ -5,6 +5,12 @@ const {
   normalizeDateInput,
   roundCurrency,
 } = require('../utils/dateUtils');
+const {
+  calculateCashBalance,
+  getExpensesTotalForDate,
+  getPreviousClosingBalance,
+  getDailyBalanceForDate,
+} = require('../utils/cashBalanceUtils');
 
 function formatSaleDoc(doc) {
   return {
@@ -14,6 +20,18 @@ function formatSaleDoc(doc) {
     qrAmount: roundCurrency(doc.qrAmount),
     cashAmount: roundCurrency(doc.cashAmount),
     totalAmount: roundCurrency(doc.totalAmount),
+    openingBalance:
+      typeof doc.openingBalance === 'number' && Number.isFinite(doc.openingBalance)
+        ? roundCurrency(doc.openingBalance)
+        : undefined,
+    availableCash:
+      typeof doc.availableCash === 'number' && Number.isFinite(doc.availableCash)
+        ? roundCurrency(doc.availableCash)
+        : undefined,
+    closingBalance:
+      typeof doc.closingBalance === 'number' && Number.isFinite(doc.closingBalance)
+        ? roundCurrency(doc.closingBalance)
+        : undefined,
     employee: doc.employeeId && typeof doc.employeeId === 'object'
       ? {
           id: doc.employeeId._id,
@@ -23,6 +41,17 @@ function formatSaleDoc(doc) {
       : { id: doc.employeeId },
     createdAt: doc.createdAt,
   };
+}
+
+function parseFiniteAmount(value, label) {
+  if (value === undefined || value === null || value === '') {
+    return { error: `${label} is required.` };
+  }
+  const num = Number(value);
+  if (!Number.isFinite(num)) {
+    return { error: `${label} must be a valid number.` };
+  }
+  return { value: roundCurrency(num) };
 }
 
 function parseNonNegativeAmount(value, label) {
@@ -79,6 +108,31 @@ async function createDailySales(req, res, next) {
     const cashAmount = cashParsed.value;
     const totalAmount = roundCurrency(qrAmount + cashAmount);
 
+    const [previousDayClosingBalance, totalExpenses] = await Promise.all([
+      getPreviousClosingBalance(today),
+      getExpensesTotalForDate(today),
+    ]);
+
+    let openingBalance = previousDayClosingBalance;
+    if (
+      req.body?.openingBalance !== undefined &&
+      req.body?.openingBalance !== null &&
+      req.body?.openingBalance !== ''
+    ) {
+      const openingParsed = parseFiniteAmount(req.body.openingBalance, 'Opening balance');
+      if (openingParsed.error) {
+        return res.status(400).json({ message: openingParsed.error });
+      }
+      openingBalance = openingParsed.value;
+    }
+
+    const cashBalance = calculateCashBalance({
+      openingBalance,
+      cashAmount,
+      qrAmount,
+      totalExpenses,
+    });
+
     // Explicitly check first for a nicer UX message; unique index handles races atomically
     const existing = await DailySales.findOne({ date: today }).populate('employeeId', 'name username');
     if (existing) {
@@ -93,6 +147,9 @@ async function createDailySales(req, res, next) {
       qrAmount,
       cashAmount,
       totalAmount,
+      openingBalance: cashBalance.openingBalance,
+      availableCash: cashBalance.availableCash,
+      closingBalance: cashBalance.closingBalance,
       employeeId: req.user._id,
     });
 
@@ -101,6 +158,12 @@ async function createDailySales(req, res, next) {
     return res.status(201).json({
       message: 'Today\'s Funzone sales submitted successfully.',
       sale: formatSaleDoc(created),
+      cashBalance: {
+        date: today,
+        previousDayClosingBalance,
+        hasExplicitOpeningBalance: true,
+        ...cashBalance,
+      },
     });
   } catch (err) {
     // Handle simultaneous duplicate submissions atomically via unique index
@@ -151,9 +214,54 @@ async function updateTodaySales(req, res, next) {
     const cashAmount = cashParsed.value;
     const totalAmount = roundCurrency(qrAmount + cashAmount);
 
+    const existing = await DailySales.findOne({ date: today });
+    if (!existing) {
+      return res.status(404).json({
+        message: `No sales record found for today (${formatDateDisplay(today)}) to edit.`,
+      });
+    }
+
+    const [previousDayClosingBalance, totalExpenses] = await Promise.all([
+      getPreviousClosingBalance(today),
+      getExpensesTotalForDate(today),
+    ]);
+
+    let openingBalance =
+      typeof existing.openingBalance === 'number' && Number.isFinite(existing.openingBalance)
+        ? roundCurrency(existing.openingBalance)
+        : previousDayClosingBalance;
+
+    if (
+      req.body?.openingBalance !== undefined &&
+      req.body?.openingBalance !== null &&
+      req.body?.openingBalance !== ''
+    ) {
+      const openingParsed = parseFiniteAmount(req.body.openingBalance, 'Opening balance');
+      if (openingParsed.error) {
+        return res.status(400).json({ message: openingParsed.error });
+      }
+      openingBalance = openingParsed.value;
+    }
+
+    const cashBalance = calculateCashBalance({
+      openingBalance,
+      cashAmount,
+      qrAmount,
+      totalExpenses,
+    });
+
     const updated = await DailySales.findOneAndUpdate(
       { date: today },
-      { $set: { qrAmount, cashAmount, totalAmount } },
+      {
+        $set: {
+          qrAmount,
+          cashAmount,
+          totalAmount,
+          openingBalance: cashBalance.openingBalance,
+          availableCash: cashBalance.availableCash,
+          closingBalance: cashBalance.closingBalance,
+        },
+      },
       { new: true, runValidators: true }
     ).populate('employeeId', 'name username');
 
@@ -166,6 +274,12 @@ async function updateTodaySales(req, res, next) {
     return res.status(200).json({
       message: "Today's Funzone sales updated successfully.",
       sale: formatSaleDoc(updated),
+      cashBalance: {
+        date: today,
+        previousDayClosingBalance,
+        hasExplicitOpeningBalance: true,
+        ...cashBalance,
+      },
     });
   } catch (err) {
     return next(err);
@@ -180,11 +294,13 @@ async function getTodaySales(_req, res, next) {
   try {
     const today = getTodayIST();
     const sale = await DailySales.findOne({ date: today }).populate('employeeId', 'name username');
+    const cashBalance = await getDailyBalanceForDate(today, sale);
     return res.status(200).json({
       date: today,
       displayDate: formatDateDisplay(today),
       submitted: Boolean(sale),
       sale: sale ? formatSaleDoc(sale) : null,
+      cashBalance,
     });
   } catch (err) {
     return next(err);
@@ -208,12 +324,14 @@ async function getSalesByDate(req, res, next) {
     }
 
     const sale = await DailySales.findOne({ date: targetDate }).populate('employeeId', 'name username');
+    const cashBalance = await getDailyBalanceForDate(targetDate, sale);
     return res.status(200).json({
       date: targetDate,
       displayDate: formatDateDisplay(targetDate),
       isReadOnly: true,
       isToday: targetDate === today,
       sale: sale ? formatSaleDoc(sale) : null,
+      cashBalance,
     });
   } catch (err) {
     return next(err);

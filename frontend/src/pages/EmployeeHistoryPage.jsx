@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { CalendarDays, Eye, Search } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
+import DailyCashSummary from '../components/DailyCashSummary';
 import { useAuth } from '../context/AuthContext';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR, formatDateDDMMYYYY, shiftISODate, formatTimeIST } from '../services/formatters';
@@ -124,6 +125,16 @@ export default function EmployeeHistoryPage() {
                 <div className="stat-value">{formatINR(totalExpenses)}</div>
               </div>
             </div>
+
+            <DailyCashSummary
+              title={`Daily Cash Balance — ${formatDateDDMMYYYY(selectedDate)}`}
+              subtitle="Historical cash balance breakdown (read-only)"
+              openingBalance={salesResult?.cashBalance?.openingBalance ?? 0}
+              cashAmount={sale?.cashAmount ?? 0}
+              qrAmount={sale?.qrAmount ?? 0}
+              totalExpenses={totalExpenses}
+              previousDayClosingBalance={salesResult?.cashBalance?.previousDayClosingBalance}
+            />
 
             <div className="card">
               <div className="card-header">

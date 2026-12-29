@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
+import DailyCashSummary from '../components/DailyCashSummary';
 import { useAuth } from '../context/AuthContext';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR } from '../services/formatters';
@@ -160,6 +161,17 @@ export default function AdminReportsPage() {
       </div>
 
       {/* Report Summary KPIs */}
+      {reportType === 'daily' && summary && typeof summary.openingBalance === 'number' && (
+        <DailyCashSummary
+          title={`Daily Cash Balance Summary (${report.periodLabel})`}
+          subtitle="Physical cash balance excludes QR payments"
+          openingBalance={summary.openingBalance}
+          cashAmount={summary.totalCash}
+          qrAmount={summary.totalQR}
+          totalExpenses={summary.totalExpenses}
+        />
+      )}
+
       {summary && (
         <div className="stats-grid">
           <div className="stat-card">

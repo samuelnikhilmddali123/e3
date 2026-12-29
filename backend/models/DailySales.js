@@ -23,6 +23,15 @@ const dailySalesSchema = new mongoose.Schema(
       required: [true, 'Total sales amount is required'],
       min: [0, 'Total sales amount cannot be negative'],
     },
+    openingBalance: {
+      type: Number,
+    },
+    availableCash: {
+      type: Number,
+    },
+    closingBalance: {
+      type: Number,
+    },
     employeeId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
