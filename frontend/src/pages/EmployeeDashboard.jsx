@@ -56,7 +56,7 @@ export default function EmployeeDashboard() {
 
   return (
     <AppLayout
-      title="Employee Dashboard"
+      title="Manager Dashboard"
       subtitle={`Today's Funzone sales & expenses summary (${displayDate})`}
     >
       <AlertMessage type="danger" message={error} />
@@ -107,7 +107,7 @@ export default function EmployeeDashboard() {
           </div>
           <div className="stat-value">{loading ? '...' : formatINR(sale?.totalAmount || 0)}</div>
           <div className="stat-hint">
-            {sale ? `By ${sale.employee?.name || 'Employee'}` : 'QR + Cash'}
+            {sale ? `By ${sale.employee?.name || 'Manager'}` : 'QR + Cash'}
           </div>
         </div>
 
@@ -251,7 +251,7 @@ export default function EmployeeDashboard() {
                   <tr>
                     <th>Shop Name</th>
                     <th className="num">Cash Amount</th>
-                    <th>Employee</th>
+                    <th>Manager</th>
                     <th>Time</th>
                   </tr>
                 </thead>
@@ -288,7 +288,7 @@ export default function EmployeeDashboard() {
                   <tr>
                     <th>Expense Item</th>
                     <th className="num">Amount</th>
-                    <th>Employee</th>
+                    <th>Manager</th>
                     <th>Time</th>
                   </tr>
                 </thead>

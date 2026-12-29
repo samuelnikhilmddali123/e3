@@ -182,7 +182,7 @@ export default function AdminSalesPage() {
                   <th className="num">QR Sales</th>
                   <th className="num">Cash Sales</th>
                   <th className="num">Total Sales</th>
-                  <th>Employee</th>
+                  <th>Manager</th>
                 </tr>
               </thead>
               <tbody>

@@ -140,7 +140,7 @@ async function createDailySales(req, res, next) {
     const existing = await DailySales.findOne({ date: today }).populate('employeeId', 'name username');
     if (existing) {
       return res.status(409).json({
-        message: `Funzone sales for today (${formatDateDisplay(today)}) have already been submitted by ${existing.employeeId?.name || 'an employee'}. Only one sales submission is allowed per day.`,
+        message: `Funzone sales for today (${formatDateDisplay(today)}) have already been submitted by ${existing.employeeId?.name || 'a manager'}. Only one sales submission is allowed per day.`,
         existingSale: formatSaleDoc(existing),
       });
     }

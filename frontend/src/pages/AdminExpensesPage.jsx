@@ -57,7 +57,7 @@ export default function AdminExpensesPage() {
   return (
     <AppLayout
       title="Expenses Overview"
-      subtitle="View and filter all recorded expenses across employees (read-only)"
+      subtitle="View and filter all recorded expenses across managers (read-only)"
     >
       <AlertMessage type="danger" message={error} />
 
@@ -108,7 +108,7 @@ export default function AdminExpensesPage() {
           </div>
 
           <div className="filter-field">
-            <label htmlFor="exp-emp-filter">Filter by Employee</label>
+            <label htmlFor="exp-emp-filter">Filter by Manager</label>
             <select
               id="exp-emp-filter"
               className="form-control"
@@ -119,7 +119,7 @@ export default function AdminExpensesPage() {
                 loadExpenses({ date: dateFilter, month: monthFilter, employeeId: nextEmp });
               }}
             >
-              <option value="">All Employees</option>
+              <option value="">All Managers</option>
               {employees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
                   {emp.name} ({emp.username?.includes('@') ? emp.username : `@${emp.username}`})
@@ -155,7 +155,7 @@ export default function AdminExpensesPage() {
                   <th>Date</th>
                   <th>Expense Item</th>
                   <th className="num">Amount</th>
-                  <th>Employee</th>
+                  <th>Manager</th>
                 </tr>
               </thead>
               <tbody>

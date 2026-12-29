@@ -181,7 +181,7 @@ export default function EmployeeSalesPage() {
               <div className="alert alert-success">
                 <CheckCircle2 size={18} />
                 <span>
-                  Submitted by <strong>{sale.employee?.name || 'Employee'}</strong> on{' '}
+                  Submitted by <strong>{sale.employee?.name || 'Manager'}</strong> on{' '}
                   <strong>{sale.displayDate}</strong> at {formatTimeIST(sale.createdAt)}.
                 </span>
               </div>

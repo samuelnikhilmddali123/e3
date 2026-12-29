@@ -73,7 +73,7 @@ export default function AppLayout({ title, subtitle, children }) {
 
         <nav className="sidebar-nav">
           <div className="nav-section-label">
-            {isAdmin ? 'Admin Portal (Read-Only)' : 'Employee Portal'}
+            {isAdmin ? 'Admin Portal (Read-Only)' : 'Manager Portal'}
           </div>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -96,7 +96,7 @@ export default function AppLayout({ title, subtitle, children }) {
           <div className="user-pill">
             <div className="user-pill-name">{user?.name}</div>
             <div className="user-pill-meta">
-              <span className={`role-chip ${user?.role}`}>{user?.role}</span>
+              <span className={`role-chip ${user?.role}`}>{isAdmin ? 'admin' : 'manager'}</span>
               <span>{user?.username?.includes('@') ? user.username : `@${user?.username}`}</span>
             </div>
           </div>

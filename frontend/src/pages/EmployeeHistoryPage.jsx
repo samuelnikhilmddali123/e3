@@ -158,7 +158,7 @@ export default function EmployeeHistoryPage() {
                         <th className="num">Funzone QR + Train QR</th>
                         <th className="num">Funzone Cash + Train Cash</th>
                         <th className="num">Total Sales</th>
-                        <th>Employee</th>
+                        <th>Manager</th>
                         <th>Time</th>
                       </tr>
                     </thead>
@@ -200,7 +200,7 @@ export default function EmployeeHistoryPage() {
                       <tr>
                         <th>Shop Name</th>
                         <th className="num">Cash Amount</th>
-                        <th>Employee</th>
+                        <th>Manager</th>
                         <th>Time</th>
                       </tr>
                     </thead>
@@ -243,7 +243,7 @@ export default function EmployeeHistoryPage() {
                       <tr>
                         <th>Expense Item</th>
                         <th className="num">Amount</th>
-                        <th>Employee</th>
+                        <th>Manager</th>
                         <th>Time</th>
                       </tr>
                     </thead>

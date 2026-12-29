@@ -108,7 +108,7 @@ export default function LoginPage() {
         </form>
 
         <div className="login-footer">
-          Authorized Admin &amp; Employee Access Only &bull; IST (Asia/Kolkata)
+          Authorized Admin &amp; Manager Access Only &bull; IST (Asia/Kolkata)
         </div>
       </div>
     </div>

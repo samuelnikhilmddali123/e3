@@ -235,8 +235,8 @@ export default function AdminDashboard() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Employee-Wise Records Summary</h2>
-            <p className="card-subtitle">Cumulative submissions grouped by employee</p>
+            <h2 className="card-title">Manager-Wise Records Summary</h2>
+            <p className="card-subtitle">Cumulative submissions grouped by manager</p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link to="/admin/sales" className="btn btn-secondary">
@@ -257,14 +257,14 @@ export default function AdminDashboard() {
           </div>
         ) : employees.length === 0 ? (
           <div className="empty-state">
-            <p>No employee accounts found yet.</p>
+            <p>No manager accounts found yet.</p>
           </div>
         ) : (
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Employee</th>
+                  <th>Manager</th>
                   <th>Username</th>
                   <th className="num">Sales Days</th>
                   <th className="num">QR Sales</th>

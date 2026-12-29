@@ -444,7 +444,7 @@ async function generateReportData(queryParams) {
       startDate,
       endDate,
       summary,
-      columns: ['Date', 'QR Sales (₹)', 'Employee'],
+      columns: ['Date', 'QR Sales (₹)', 'Manager'],
       rows: salesDocs.map((d) => [
         formatDateDisplay(d.date),
         roundCurrency(d.qrAmount),
@@ -461,7 +461,7 @@ async function generateReportData(queryParams) {
       startDate,
       endDate,
       summary,
-      columns: ['Date', 'Cash Sales (₹)', 'Employee'],
+      columns: ['Date', 'Cash Sales (₹)', 'Manager'],
       rows: salesDocs.map((d) => [
         formatDateDisplay(d.date),
         roundCurrency(d.cashAmount),
@@ -478,7 +478,7 @@ async function generateReportData(queryParams) {
       startDate,
       endDate,
       summary,
-      columns: ['Date', 'Expense Item', 'Amount (₹)', 'Employee'],
+      columns: ['Date', 'Expense Item', 'Amount (₹)', 'Manager'],
       rows: expenseDocs.map((d) => [
         formatDateDisplay(d.date),
         d.itemName,
@@ -549,7 +549,7 @@ async function generateReportData(queryParams) {
         'Closing Cash Balance (₹)',
         'Funzone QR + Train QR - Online Only (₹)',
         'Total Funzone Sales (₹)',
-        'Sales Employee',
+        'Sales Manager',
       ],
       rows: [
         [
@@ -576,7 +576,7 @@ async function generateReportData(queryParams) {
     startDate,
     endDate,
     summary,
-    columns: ['Date', 'QR Sales (₹)', 'Cash Sales (₹)', 'Total Sales (₹)', 'Expenses (₹)', 'Net Balance (₹)', 'Sales Employee'],
+    columns: ['Date', 'QR Sales (₹)', 'Cash Sales (₹)', 'Total Sales (₹)', 'Expenses (₹)', 'Net Balance (₹)', 'Sales Manager'],
     rows: combinedRows.map((r) => [
       formatDateDisplay(r.date),
       r.qr,

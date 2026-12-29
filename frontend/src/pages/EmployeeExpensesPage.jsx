@@ -154,7 +154,7 @@ export default function EmployeeExpensesPage() {
                 <div className="form-group">
                   <label className="form-label">
                     <User size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                    Employee
+                    Manager
                   </label>
                   <input
                     type="text"
@@ -247,7 +247,7 @@ export default function EmployeeExpensesPage() {
                   <tr>
                     <th>Expense Item</th>
                     <th className="num">Amount</th>
-                    <th>Employee</th>
+                    <th>Manager</th>
                     <th>Time</th>
                     <th style={{ width: 90 }}>Action</th>
                   </tr>

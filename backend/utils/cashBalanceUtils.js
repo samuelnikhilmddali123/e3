@@ -1,7 +1,12 @@
 const DailySales = require('../models/DailySales');
 const Expense = require('../models/Expense');
 const ShopRent = require('../models/ShopRent');
+const CashConfig = require('../models/CashConfig');
 const { roundCurrency } = require('./dateUtils');
+
+async function getInitialOpeningConfig() {
+  return CashConfig.findOne({ key: 'initial_opening_balance' }).lean();
+}
 
 /**
  * Pure daily cash balance calculation.
@@ -69,7 +74,7 @@ async function getShopRentTotalForDate(date) {
  * Walks chronologically across DailySales, ShopRent (cash), and Expense dates.
  */
 async function getPreviousClosingBalance(targetDate) {
-  const [salesDocs, expenseAgg, rentAgg] = await Promise.all([
+  const [salesDocs, expenseAgg, rentAgg, initialConfig] = await Promise.all([
     DailySales.find({ date: { $lt: targetDate } })
       .sort({ date: 1 })
       .select('date cashAmount openingBalance')
@@ -82,9 +87,13 @@ async function getPreviousClosingBalance(targetDate) {
       { $match: { date: { $lt: targetDate } } },
       { $group: { _id: '$date', total: { $sum: '$amount' } } },
     ]),
+    getInitialOpeningConfig(),
   ]);
 
   if (salesDocs.length === 0 && expenseAgg.length === 0 && rentAgg.length === 0) {
+    if (initialConfig && targetDate >= initialConfig.effectiveDate) {
+      return roundCurrency(initialConfig.amount || 0);
+    }
     return 0;
   }
 
@@ -105,7 +114,13 @@ async function getPreviousClosingBalance(targetDate) {
   ).sort();
 
   let runningBalance = 0;
+  let appliedInitial = false;
   for (const d of allDates) {
+    if (!appliedInitial && initialConfig && d >= initialConfig.effectiveDate) {
+      runningBalance = roundCurrency(initialConfig.amount || 0);
+      appliedInitial = true;
+    }
+
     const sale = salesByDate.get(d);
     const expenses = expensesByDate.get(d) || 0;
     const rent = rentByDate.get(d) || 0;
@@ -120,6 +135,10 @@ async function getPreviousClosingBalance(targetDate) {
     } else {
       runningBalance = roundCurrency(runningBalance + rent - expenses);
     }
+  }
+
+  if (!appliedInitial && initialConfig && targetDate >= initialConfig.effectiveDate) {
+    runningBalance = roundCurrency(initialConfig.amount || 0);
   }
 
   return roundCurrency(runningBalance);

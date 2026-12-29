@@ -166,7 +166,7 @@ export default function EmployeeShopRentPage() {
                 <div className="form-group">
                   <label className="form-label">
                     <User size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                    Employee
+                    Manager
                   </label>
                   <input
                     type="text"
@@ -263,7 +263,7 @@ export default function EmployeeShopRentPage() {
                   <tr>
                     <th>Shop Name</th>
                     <th className="num">Cash Amount</th>
-                    <th>Employee</th>
+                    <th>Manager</th>
                     <th>Time</th>
                     <th style={{ width: 90 }}>Action</th>
                   </tr>
