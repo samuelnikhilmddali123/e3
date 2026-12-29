@@ -168,6 +168,7 @@ export default function AdminReportsPage() {
           openingBalance={summary.openingBalance}
           cashAmount={summary.totalCash}
           qrAmount={summary.totalQR}
+          shopRentCash={summary.shopRentCash ?? 0}
           totalExpenses={summary.totalExpenses}
         />
       )}

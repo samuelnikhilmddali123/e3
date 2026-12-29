@@ -7,6 +7,7 @@ const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const salesRoutes = require('./routes/salesRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
+const shopRentRoutes = require('./routes/shopRentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { getTodayIST, formatDateDisplay, TIMEZONE } = require('./utils/dateUtils');
@@ -84,6 +85,7 @@ app.use('/api', async (req, res, next) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/expenses', expenseRoutes);
+app.use('/api/shop-rents', shopRentRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Serve built frontend in single-host production deployments

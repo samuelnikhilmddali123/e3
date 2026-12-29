@@ -1358,3 +1358,259 @@ a {
     white-space: normal;
   }
 }
+
+
+/* Clear 2-column Cash Ledger + Separate QR Online Box */
+.cash-flow-layout {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.cash-ledger-box,
+.cash-qr-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cash-qr-box {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+}
+
+.cash-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cash-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy-900);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cash-section-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.cash-section-tag.is-cash {
+  background: var(--navy-50);
+  color: var(--navy-700);
+  border: 1px solid var(--navy-100);
+}
+
+.cash-section-tag.is-qr {
+  background: #ffffff;
+  color: var(--info-text);
+  border: 1px solid var(--info-border);
+}
+
+.cash-ledger-rows {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.cash-ledger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+
+.cash-ledger-row:last-child {
+  border-bottom: none;
+}
+
+.cash-ledger-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.cash-ledger-label small {
+  width: 100%;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-top: -2px;
+}
+
+.cash-ledger-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cash-op {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.cash-op.is-plus {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.cash-op.is-minus {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.cash-ledger-row.is-subtotal {
+  background: var(--bg-subtle);
+}
+
+.cash-ledger-row.is-subtotal .cash-ledger-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cash-ledger-row.is-subtotal-strong {
+  background: var(--navy-50);
+  border-top: 1.5px solid var(--navy-100);
+}
+
+.cash-ledger-row.is-subtotal-strong .cash-ledger-label,
+.cash-ledger-row.is-subtotal-strong .cash-ledger-val {
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.cash-ledger-row.is-expense {
+  background: var(--danger-bg);
+}
+
+.cash-ledger-row.is-expense .cash-ledger-label,
+.cash-ledger-row.is-expense .cash-ledger-val {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.cash-qr-amount-card {
+  background: #ffffff;
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cash-qr-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--info-text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cash-qr-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--navy-900);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.cash-qr-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--info-text);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.cash-qr-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cash-qr-mini-stats {
+  background: #ffffff;
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  padding: 13px 14px;
+  margin-top: auto;
+}
+
+.cash-qr-mini-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.cash-qr-mini-row strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.cash-qr-mini-row.is-total {
+  color: var(--navy-900);
+  font-weight: 700;
+}
+
+.cash-qr-mini-row.is-total strong {
+  color: var(--navy-900);
+  font-size: 16px;
+}
+
+.cash-qr-mini-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.cash-qr-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 10px 0;
+}
+
+@media (max-width: 960px) {
+  .cash-flow-layout {
+    grid-template-columns: 1fr;
+  }
+}

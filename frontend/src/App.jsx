@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import EmployeeSalesPage from './pages/EmployeeSalesPage';
 import EmployeeExpensesPage from './pages/EmployeeExpensesPage';
+import EmployeeShopRentPage from './pages/EmployeeShopRentPage';
 import EmployeeHistoryPage from './pages/EmployeeHistoryPage';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminSalesPage from './pages/AdminSalesPage';
@@ -53,6 +54,14 @@ export default function App() {
         element={
           <ProtectedRoute allowedRoles={['employee']}>
             <EmployeeExpensesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee/shop-rent"
+        element={
+          <ProtectedRoute allowedRoles={['employee']}>
+            <EmployeeShopRentPage />
           </ProtectedRoute>
         }
       />

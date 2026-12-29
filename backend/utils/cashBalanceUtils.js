@@ -1,30 +1,40 @@
 const DailySales = require('../models/DailySales');
 const Expense = require('../models/Expense');
+const ShopRent = require('../models/ShopRent');
 const { roundCurrency } = require('./dateUtils');
 
 /**
  * Pure daily cash balance calculation.
- * QR payments are tracked in totalSales ONLY and NEVER added to physical cash balance.
+ * - Funzone Cash + Shop Rent Cash = Total Cash Received
+ * - Available Cash = Opening Balance + Total Cash Received
+ * - Expenses are deducted ONLY from physical cash
+ * - Closing Balance = Available Cash - Total Expenses
+ * - QR payments are tracked separately as online transactions and NEVER mixed with cash
  */
 function calculateCashBalance({
   openingBalance = 0,
   cashAmount = 0,
   qrAmount = 0,
+  shopRentCash = 0,
   totalExpenses = 0,
 }) {
   const opening = roundCurrency(Number(openingBalance) || 0);
   const cash = roundCurrency(Number(cashAmount) || 0);
   const qr = roundCurrency(Number(qrAmount) || 0);
+  const rent = roundCurrency(Number(shopRentCash) || 0);
   const expenses = roundCurrency(Number(totalExpenses) || 0);
 
   const totalSales = roundCurrency(cash + qr);
-  const availableCash = roundCurrency(opening + cash);
+  const totalCashIn = roundCurrency(cash + rent);
+  const availableCash = roundCurrency(opening + totalCashIn);
   const closingBalance = roundCurrency(availableCash - expenses);
 
   return {
     openingBalance: opening,
     cashAmount: cash,
     qrAmount: qr,
+    shopRentCash: rent,
+    totalCashIn,
     totalSales,
     totalExpenses: expenses,
     availableCash,
@@ -44,14 +54,22 @@ async function getExpensesTotalForDate(date) {
 }
 
 /**
+ * Returns the sum of all shop rent cash amounts recorded on a specific YYYY-MM-DD date.
+ */
+async function getShopRentTotalForDate(date) {
+  const agg = await ShopRent.aggregate([
+    { $match: { date } },
+    { $group: { _id: null, total: { $sum: '$amount' } } },
+  ]);
+  return roundCurrency(agg[0]?.total || 0);
+}
+
+/**
  * Computes the closing balance carried forward from all dates strictly before targetDate.
- * Walks chronologically so:
- *  - Legacy records without openingBalance inherit the running balance cleanly.
- *  - Records with an explicit openingBalance anchor the chain accurately.
- *  - Expenses added/edited on any previous day are always reflected in the carry-forward.
+ * Walks chronologically across DailySales, ShopRent (cash), and Expense dates.
  */
 async function getPreviousClosingBalance(targetDate) {
-  const [salesDocs, expenseAgg] = await Promise.all([
+  const [salesDocs, expenseAgg, rentAgg] = await Promise.all([
     DailySales.find({ date: { $lt: targetDate } })
       .sort({ date: 1 })
       .select('date cashAmount openingBalance')
@@ -60,9 +78,13 @@ async function getPreviousClosingBalance(targetDate) {
       { $match: { date: { $lt: targetDate } } },
       { $group: { _id: '$date', total: { $sum: '$amount' } } },
     ]),
+    ShopRent.aggregate([
+      { $match: { date: { $lt: targetDate } } },
+      { $group: { _id: '$date', total: { $sum: '$amount' } } },
+    ]),
   ]);
 
-  if (salesDocs.length === 0 && expenseAgg.length === 0) {
+  if (salesDocs.length === 0 && expenseAgg.length === 0 && rentAgg.length === 0) {
     return 0;
   }
 
@@ -70,15 +92,23 @@ async function getPreviousClosingBalance(targetDate) {
   const expensesByDate = new Map(
     expenseAgg.map((e) => [e._id, roundCurrency(e.total || 0)])
   );
+  const rentByDate = new Map(
+    rentAgg.map((r) => [r._id, roundCurrency(r.total || 0)])
+  );
 
   const allDates = Array.from(
-    new Set([...salesByDate.keys(), ...expensesByDate.keys()])
+    new Set([
+      ...salesByDate.keys(),
+      ...expensesByDate.keys(),
+      ...rentByDate.keys(),
+    ])
   ).sort();
 
   let runningBalance = 0;
   for (const d of allDates) {
     const sale = salesByDate.get(d);
     const expenses = expensesByDate.get(d) || 0;
+    const rent = rentByDate.get(d) || 0;
 
     if (sale) {
       const opening =
@@ -86,9 +116,9 @@ async function getPreviousClosingBalance(targetDate) {
           ? roundCurrency(sale.openingBalance)
           : runningBalance;
       const cash = roundCurrency(sale.cashAmount || 0);
-      runningBalance = roundCurrency(opening + cash - expenses);
+      runningBalance = roundCurrency(opening + cash + rent - expenses);
     } else {
-      runningBalance = roundCurrency(runningBalance - expenses);
+      runningBalance = roundCurrency(runningBalance + rent - expenses);
     }
   }
 
@@ -97,13 +127,12 @@ async function getPreviousClosingBalance(targetDate) {
 
 /**
  * Computes full Daily Cash Balance breakdown for a specific date.
- * If the date has a saved DailySales doc with an explicit openingBalance, uses it;
- * otherwise automatically uses the previous day's closing balance.
  */
 async function getDailyBalanceForDate(targetDate, saleDoc = undefined) {
-  const [sale, totalExpenses, previousDayClosingBalance] = await Promise.all([
+  const [sale, totalExpenses, shopRentCash, previousDayClosingBalance] = await Promise.all([
     saleDoc !== undefined ? Promise.resolve(saleDoc) : DailySales.findOne({ date: targetDate }),
     getExpensesTotalForDate(targetDate),
+    getShopRentTotalForDate(targetDate),
     getPreviousClosingBalance(targetDate),
   ]);
 
@@ -127,6 +156,7 @@ async function getDailyBalanceForDate(targetDate, saleDoc = undefined) {
       openingBalance,
       cashAmount,
       qrAmount,
+      shopRentCash,
       totalExpenses,
     }),
   };
@@ -134,7 +164,7 @@ async function getDailyBalanceForDate(targetDate, saleDoc = undefined) {
 
 /**
  * Synchronizes stored availableCash and closingBalance on DailySales for `date`
- * whenever expenses are created or updated on that date.
+ * whenever expenses or shop rents are created or updated on that date.
  */
 async function syncSaleClosingBalance(date) {
   const sale = await DailySales.findOne({ date });
@@ -152,6 +182,7 @@ async function syncSaleClosingBalance(date) {
 module.exports = {
   calculateCashBalance,
   getExpensesTotalForDate,
+  getShopRentTotalForDate,
   getPreviousClosingBalance,
   getDailyBalanceForDate,
   syncSaleClosingBalance,

@@ -11,6 +11,7 @@ export default function EmployeeExpensesPage() {
   const { user } = useAuth();
   const [expensesData, setExpensesData] = useState({ displayDate: '', totalExpenses: 0, expenses: [] });
   const [salesState, setSalesState] = useState(null);
+  const [todayShopRent, setTodayShopRent] = useState(0);
   const [loading, setLoading] = useState(true);
   const [itemName, setItemName] = useState('');
   const [amount, setAmount] = useState('');
@@ -22,12 +23,14 @@ export default function EmployeeExpensesPage() {
   const loadExpenses = useCallback(async () => {
     setLoading(true);
     try {
-      const [expRes, salesRes] = await Promise.all([
+      const [expRes, salesRes, rentRes] = await Promise.all([
         api.get('/expenses/today'),
         api.get('/sales/today'),
+        api.get('/shop-rents/today'),
       ]);
       setExpensesData(expRes.data);
       setSalesState(salesRes.data);
+      setTodayShopRent(Number(rentRes.data?.totalShopRent || 0));
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load today\'s expenses.'));
     } finally {
@@ -298,6 +301,7 @@ export default function EmployeeExpensesPage() {
             openingBalance={salesState?.cashBalance?.openingBalance ?? 0}
             cashAmount={salesState?.sale?.cashAmount ?? 0}
             qrAmount={salesState?.sale?.qrAmount ?? 0}
+            shopRentCash={todayShopRent}
             totalExpenses={liveTotalExpenses}
             previousDayClosingBalance={salesState?.cashBalance?.previousDayClosingBalance}
           />

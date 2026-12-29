@@ -9,6 +9,7 @@ import { formatINR, formatTimeIST } from '../services/formatters';
 export default function EmployeeSalesPage() {
   const [todayState, setTodayState] = useState(null);
   const [todayExpenses, setTodayExpenses] = useState(0);
+  const [todayShopRent, setTodayShopRent] = useState(0);
   const [loading, setLoading] = useState(true);
   const [openingBalance, setOpeningBalance] = useState('');
   const [qrAmount, setQrAmount] = useState('');
@@ -21,13 +22,15 @@ export default function EmployeeSalesPage() {
   const fetchToday = useCallback(async () => {
     setLoading(true);
     try {
-      const [salesRes, expRes] = await Promise.all([
+      const [salesRes, expRes, rentRes] = await Promise.all([
         api.get('/sales/today'),
         api.get('/expenses/today'),
+        api.get('/shop-rents/today'),
       ]);
       const data = salesRes.data;
       setTodayState(data);
       setTodayExpenses(Number(expRes.data?.totalExpenses || 0));
+      setTodayShopRent(Number(rentRes.data?.totalShopRent || 0));
       if (!data.sale) {
         const carry = data.cashBalance?.previousDayClosingBalance;
         setOpeningBalance(
@@ -191,11 +194,11 @@ export default function EmployeeSalesPage() {
                   </div>
                 </div>
                 <div className="stat-card">
-                  <span className="stat-label">QR Sales</span>
+                  <span className="stat-label">Funzone QR + Train QR</span>
                   <div className="stat-value">{formatINR(sale.qrAmount)}</div>
                 </div>
                 <div className="stat-card">
-                  <span className="stat-label">Cash Sales</span>
+                  <span className="stat-label">Funzone Cash + Train Cash</span>
                   <div className="stat-value">{formatINR(sale.cashAmount)}</div>
                 </div>
                 <div className="stat-card highlight">
@@ -271,7 +274,7 @@ export default function EmployeeSalesPage() {
                   <div className="form-group">
                     <label htmlFor="qr-amount" className="form-label">
                       <QrCode size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                      QR Sales Amount (₹)
+                      Funzone QR + Train QR (₹)
                     </label>
                     <input
                       id="qr-amount"
@@ -291,7 +294,7 @@ export default function EmployeeSalesPage() {
                   <div className="form-group">
                     <label htmlFor="cash-amount" className="form-label">
                       <Banknote size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                      Cash Sales Amount (₹)
+                      Funzone Cash + Train Cash (₹)
                     </label>
                     <input
                       id="cash-amount"
@@ -353,6 +356,7 @@ export default function EmployeeSalesPage() {
             }
             cashAmount={editing || !sale ? safeCash : sale.cashAmount}
             qrAmount={editing || !sale ? safeQR : sale.qrAmount}
+            shopRentCash={todayShopRent}
             totalExpenses={todayExpenses}
             previousDayClosingBalance={cashBalance?.previousDayClosingBalance}
           />

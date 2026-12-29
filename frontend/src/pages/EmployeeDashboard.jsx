@@ -20,6 +20,7 @@ import { formatINR, formatTimeIST } from '../services/formatters';
 export default function EmployeeDashboard() {
   const [salesData, setSalesData] = useState(null);
   const [expensesData, setExpensesData] = useState(null);
+  const [shopRentData, setShopRentData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -27,12 +28,14 @@ export default function EmployeeDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [salesRes, expRes] = await Promise.all([
+      const [salesRes, expRes, rentRes] = await Promise.all([
         api.get('/sales/today'),
         api.get('/expenses/today'),
+        api.get('/shop-rents/today'),
       ]);
       setSalesData(salesRes.data);
       setExpensesData(expRes.data);
+      setShopRentData(rentRes.data);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load today\'s records.'));
     } finally {
@@ -48,6 +51,8 @@ export default function EmployeeDashboard() {
   const displayDate = salesData?.displayDate || expensesData?.displayDate || '—';
   const expenses = expensesData?.expenses || [];
   const totalExpenses = expensesData?.totalExpenses || 0;
+  const shopRents = shopRentData?.shopRents || [];
+  const totalShopRent = shopRentData?.totalShopRent || 0;
 
   return (
     <AppLayout
@@ -73,7 +78,7 @@ export default function EmployeeDashboard() {
 
         <div className="stat-card">
           <div className="stat-top">
-            <span className="stat-label">Today&apos;s QR Sales</span>
+            <span className="stat-label">Today&apos;s Funzone QR + Train QR</span>
             <span className="stat-icon">
               <QrCode size={18} />
             </span>
@@ -84,7 +89,7 @@ export default function EmployeeDashboard() {
 
         <div className="stat-card">
           <div className="stat-top">
-            <span className="stat-label">Today&apos;s Cash Sales</span>
+            <span className="stat-label">Today&apos;s Funzone Cash + Train Cash</span>
             <span className="stat-icon">
               <Banknote size={18} />
             </span>
@@ -142,9 +147,22 @@ export default function EmployeeDashboard() {
 
         <div className="action-card">
           <div>
-            <h2 className="action-card-title">2. Expenses</h2>
+            <h2 className="action-card-title">2. Shop Rent (Cash)</h2>
             <p className="action-card-desc">
-              Add today&apos;s expense items. Multiple entries allowed.
+              Record cash rent paid by ETHREE shopkeepers ({formatINR(totalShopRent)} today).
+            </p>
+          </div>
+          <Link to="/employee/shop-rent" className="btn btn-primary">
+            <Plus size={16} />
+            ADD SHOP RENT
+          </Link>
+        </div>
+
+        <div className="action-card">
+          <div>
+            <h2 className="action-card-title">3. Expenses</h2>
+            <p className="action-card-desc">
+              Add today&apos;s expense items (paid from cash only). Multiple entries allowed.
             </p>
           </div>
           <Link to="/employee/expenses" className="btn btn-primary">
@@ -158,10 +176,11 @@ export default function EmployeeDashboard() {
       {!loading && (
         <DailyCashSummary
           title={`Daily Cash Balance Summary (${displayDate})`}
-          subtitle="QR payments are shown in Total Sales and excluded from physical cash"
+          subtitle="Clear split between physical Cash Drawer and online QR payments"
           openingBalance={salesData?.cashBalance?.openingBalance ?? 0}
           cashAmount={sale?.cashAmount ?? 0}
           qrAmount={sale?.qrAmount ?? 0}
+          shopRentCash={totalShopRent}
           totalExpenses={totalExpenses}
           previousDayClosingBalance={salesData?.cashBalance?.previousDayClosingBalance}
         />
@@ -188,8 +207,8 @@ export default function EmployeeDashboard() {
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th className="num">QR Sales</th>
-                    <th className="num">Cash Sales</th>
+                    <th className="num">Funzone QR + Train QR</th>
+                    <th className="num">Funzone Cash + Train Cash</th>
                     <th className="num">Total Sales</th>
                     <th>Submitted By</th>
                     <th>Time</th>
@@ -217,6 +236,43 @@ export default function EmployeeDashboard() {
           ) : (
             <div className="alert alert-info" style={{ marginBottom: 24 }}>
               <span>Today&apos;s Funzone sales have not been submitted yet.</span>
+            </div>
+          )}
+
+          <h3 style={{ margin: '0 0 10px', fontSize: 13.5, color: '#334155' }}>Shop Rent (Cash)</h3>
+          {shopRents.length === 0 ? (
+            <div className="empty-state" style={{ padding: '20px 16px', marginBottom: 24 }}>
+              <p>No shop rent cash recorded yet for today.</p>
+            </div>
+          ) : (
+            <div className="table-wrap" style={{ marginBottom: 24 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Shop Name</th>
+                    <th className="num">Cash Amount</th>
+                    <th>Employee</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shopRents.map((rent) => (
+                    <tr key={rent.id}>
+                      <td>{rent.shopName}</td>
+                      <td className="num">{formatINR(rent.amount)}</td>
+                      <td>{rent.employee?.name || '—'}</td>
+                      <td style={{ color: '#64748b' }}>{formatTimeIST(rent.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total Shop Rent (Cash)</td>
+                    <td className="num">{formatINR(totalShopRent)}</td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
+              </table>
             </div>
           )}
 

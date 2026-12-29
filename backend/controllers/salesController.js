@@ -8,6 +8,7 @@ const {
 const {
   calculateCashBalance,
   getExpensesTotalForDate,
+  getShopRentTotalForDate,
   getPreviousClosingBalance,
   getDailyBalanceForDate,
 } = require('../utils/cashBalanceUtils');
@@ -108,9 +109,10 @@ async function createDailySales(req, res, next) {
     const cashAmount = cashParsed.value;
     const totalAmount = roundCurrency(qrAmount + cashAmount);
 
-    const [previousDayClosingBalance, totalExpenses] = await Promise.all([
+    const [previousDayClosingBalance, totalExpenses, shopRentCash] = await Promise.all([
       getPreviousClosingBalance(today),
       getExpensesTotalForDate(today),
+      getShopRentTotalForDate(today),
     ]);
 
     let openingBalance = previousDayClosingBalance;
@@ -130,6 +132,7 @@ async function createDailySales(req, res, next) {
       openingBalance,
       cashAmount,
       qrAmount,
+      shopRentCash,
       totalExpenses,
     });
 
@@ -221,9 +224,10 @@ async function updateTodaySales(req, res, next) {
       });
     }
 
-    const [previousDayClosingBalance, totalExpenses] = await Promise.all([
+    const [previousDayClosingBalance, totalExpenses, shopRentCash] = await Promise.all([
       getPreviousClosingBalance(today),
       getExpensesTotalForDate(today),
+      getShopRentTotalForDate(today),
     ]);
 
     let openingBalance =
@@ -247,6 +251,7 @@ async function updateTodaySales(req, res, next) {
       openingBalance,
       cashAmount,
       qrAmount,
+      shopRentCash,
       totalExpenses,
     });
 

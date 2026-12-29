@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   QrCode,
   ReceiptIndianRupee,
+  Store,
   History,
   FileSpreadsheet,
   TrendingUp,
@@ -32,6 +33,7 @@ export default function AppLayout({ title, subtitle, children }) {
     : [
         { to: '/employee', label: 'Dashboard', icon: LayoutDashboard, end: true },
         { to: '/employee/sales', label: 'Funzone Sales', icon: QrCode },
+        { to: '/employee/shop-rent', label: 'Shop Rent (Cash)', icon: Store },
         { to: '/employee/expenses', label: 'Add Expense', icon: ReceiptIndianRupee },
         { to: '/employee/history', label: 'Previous Records', icon: History },
       ];

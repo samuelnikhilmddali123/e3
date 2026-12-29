@@ -133,6 +133,7 @@ export default function AdminDashboard() {
           openingBalance={todayCashBalance.openingBalance}
           cashAmount={todayCashBalance.cashAmount}
           qrAmount={todayCashBalance.qrAmount}
+          shopRentCash={todayCashBalance.shopRentCash ?? 0}
           totalExpenses={todayCashBalance.totalExpenses}
           previousDayClosingBalance={todayCashBalance.previousDayClosingBalance}
         />
