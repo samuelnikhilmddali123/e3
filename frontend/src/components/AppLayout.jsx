@@ -15,9 +15,11 @@ import {
   Eye,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useGraceCountdown } from './GraceWindowBanner';
 
 export default function AppLayout({ title, subtitle, children }) {
-  const { user, serverDate, logout } = useAuth();
+  const { user, serverDate, logout, refreshAuth } = useAuth();
+  const { isGracePeriod, formattedCountdown } = useGraceCountdown(serverDate, refreshAuth);
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -131,10 +133,18 @@ export default function AppLayout({ title, subtitle, children }) {
                 Read-Only
               </span>
             )}
+            {isGracePeriod && (
+              <span
+                className="date-badge is-grace"
+                title="Late-night grace window for yesterday's records until 3:00 AM IST"
+              >
+                Yesterday Window &bull; {formattedCountdown}
+              </span>
+            )}
             {serverDate?.display && (
-              <span className="date-badge" title="Server Date (Asia/Kolkata)">
+              <span className="date-badge" title="Active Business Date (Asia/Kolkata, rolls over at 3:00 AM IST)">
                 <CalendarDays size={14} />
-                {serverDate.display}
+                {isGracePeriod ? `Yesterday: ${serverDate.display}` : serverDate.display}
               </span>
             )}
           </div>

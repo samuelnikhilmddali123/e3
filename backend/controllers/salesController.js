@@ -1,6 +1,7 @@
 const DailySales = require('../models/DailySales');
 const {
   getTodayIST,
+  getServerDateInfo,
   formatDateDisplay,
   normalizeDateInput,
   roundCurrency,
@@ -14,11 +15,22 @@ const {
 } = require('../utils/cashBalanceUtils');
 
 function formatSaleDoc(doc) {
+  const totalQr = roundCurrency(doc.qrAmount);
+  const hasSplitQr =
+    typeof doc.funzoneQrAmount === 'number' && Number.isFinite(doc.funzoneQrAmount);
+  const funzoneQrAmount = hasSplitQr ? roundCurrency(doc.funzoneQrAmount) : totalQr;
+  const trainQrAmount =
+    typeof doc.trainQrAmount === 'number' && Number.isFinite(doc.trainQrAmount)
+      ? roundCurrency(doc.trainQrAmount)
+      : 0;
+
   return {
     id: doc._id,
     date: doc.date,
     displayDate: formatDateDisplay(doc.date),
-    qrAmount: roundCurrency(doc.qrAmount),
+    funzoneQrAmount,
+    trainQrAmount,
+    qrAmount: totalQr,
     cashAmount: roundCurrency(doc.cashAmount),
     totalAmount: roundCurrency(doc.totalAmount),
     openingBalance:
@@ -42,17 +54,6 @@ function formatSaleDoc(doc) {
       : { id: doc.employeeId },
     createdAt: doc.createdAt,
   };
-}
-
-function parseFiniteAmount(value, label) {
-  if (value === undefined || value === null || value === '') {
-    return { error: `${label} is required.` };
-  }
-  const num = Number(value);
-  if (!Number.isFinite(num)) {
-    return { error: `${label} must be a valid number.` };
-  }
-  return { value: roundCurrency(num) };
 }
 
 function parseNonNegativeAmount(value, label) {
@@ -95,9 +96,26 @@ async function createDailySales(req, res, next) {
       }
     }
 
-    const qrParsed = parseNonNegativeAmount(req.body?.qrAmount, 'QR sales amount');
-    if (qrParsed.error) {
-      return res.status(400).json({ message: qrParsed.error });
+    let funzoneQrAmount;
+    let trainQrAmount;
+    if (req.body?.funzoneQrAmount !== undefined || req.body?.trainQrAmount !== undefined) {
+      const fzParsed = parseNonNegativeAmount(req.body?.funzoneQrAmount, 'Funzone QR amount');
+      if (fzParsed.error) {
+        return res.status(400).json({ message: fzParsed.error });
+      }
+      const trParsed = parseNonNegativeAmount(req.body?.trainQrAmount, 'Train QR amount');
+      if (trParsed.error) {
+        return res.status(400).json({ message: trParsed.error });
+      }
+      funzoneQrAmount = fzParsed.value;
+      trainQrAmount = trParsed.value;
+    } else {
+      const qrParsed = parseNonNegativeAmount(req.body?.qrAmount, 'QR sales amount');
+      if (qrParsed.error) {
+        return res.status(400).json({ message: qrParsed.error });
+      }
+      funzoneQrAmount = qrParsed.value;
+      trainQrAmount = 0;
     }
 
     const cashParsed = parseNonNegativeAmount(req.body?.cashAmount, 'Cash sales amount');
@@ -105,7 +123,7 @@ async function createDailySales(req, res, next) {
       return res.status(400).json({ message: cashParsed.error });
     }
 
-    const qrAmount = qrParsed.value;
+    const qrAmount = roundCurrency(funzoneQrAmount + trainQrAmount);
     const cashAmount = cashParsed.value;
     const totalAmount = roundCurrency(qrAmount + cashAmount);
 
@@ -115,18 +133,7 @@ async function createDailySales(req, res, next) {
       getShopRentTotalForDate(today),
     ]);
 
-    let openingBalance = previousDayClosingBalance;
-    if (
-      req.body?.openingBalance !== undefined &&
-      req.body?.openingBalance !== null &&
-      req.body?.openingBalance !== ''
-    ) {
-      const openingParsed = parseFiniteAmount(req.body.openingBalance, 'Opening balance');
-      if (openingParsed.error) {
-        return res.status(400).json({ message: openingParsed.error });
-      }
-      openingBalance = openingParsed.value;
-    }
+    const openingBalance = previousDayClosingBalance;
 
     const cashBalance = calculateCashBalance({
       openingBalance,
@@ -147,6 +154,8 @@ async function createDailySales(req, res, next) {
 
     const created = await DailySales.create({
       date: today,
+      funzoneQrAmount,
+      trainQrAmount,
       qrAmount,
       cashAmount,
       totalAmount,
@@ -161,10 +170,11 @@ async function createDailySales(req, res, next) {
     return res.status(201).json({
       message: 'Today\'s Funzone sales submitted successfully.',
       sale: formatSaleDoc(created),
+      serverDate: getServerDateInfo(),
       cashBalance: {
         date: today,
         previousDayClosingBalance,
-        hasExplicitOpeningBalance: true,
+        hasExplicitOpeningBalance: false,
         ...cashBalance,
       },
     });
@@ -203,9 +213,26 @@ async function updateTodaySales(req, res, next) {
       }
     }
 
-    const qrParsed = parseNonNegativeAmount(req.body?.qrAmount, 'QR sales amount');
-    if (qrParsed.error) {
-      return res.status(400).json({ message: qrParsed.error });
+    let funzoneQrAmount;
+    let trainQrAmount;
+    if (req.body?.funzoneQrAmount !== undefined || req.body?.trainQrAmount !== undefined) {
+      const fzParsed = parseNonNegativeAmount(req.body?.funzoneQrAmount, 'Funzone QR amount');
+      if (fzParsed.error) {
+        return res.status(400).json({ message: fzParsed.error });
+      }
+      const trParsed = parseNonNegativeAmount(req.body?.trainQrAmount, 'Train QR amount');
+      if (trParsed.error) {
+        return res.status(400).json({ message: trParsed.error });
+      }
+      funzoneQrAmount = fzParsed.value;
+      trainQrAmount = trParsed.value;
+    } else {
+      const qrParsed = parseNonNegativeAmount(req.body?.qrAmount, 'QR sales amount');
+      if (qrParsed.error) {
+        return res.status(400).json({ message: qrParsed.error });
+      }
+      funzoneQrAmount = qrParsed.value;
+      trainQrAmount = 0;
     }
 
     const cashParsed = parseNonNegativeAmount(req.body?.cashAmount, 'Cash sales amount');
@@ -213,7 +240,7 @@ async function updateTodaySales(req, res, next) {
       return res.status(400).json({ message: cashParsed.error });
     }
 
-    const qrAmount = qrParsed.value;
+    const qrAmount = roundCurrency(funzoneQrAmount + trainQrAmount);
     const cashAmount = cashParsed.value;
     const totalAmount = roundCurrency(qrAmount + cashAmount);
 
@@ -230,22 +257,7 @@ async function updateTodaySales(req, res, next) {
       getShopRentTotalForDate(today),
     ]);
 
-    let openingBalance =
-      typeof existing.openingBalance === 'number' && Number.isFinite(existing.openingBalance)
-        ? roundCurrency(existing.openingBalance)
-        : previousDayClosingBalance;
-
-    if (
-      req.body?.openingBalance !== undefined &&
-      req.body?.openingBalance !== null &&
-      req.body?.openingBalance !== ''
-    ) {
-      const openingParsed = parseFiniteAmount(req.body.openingBalance, 'Opening balance');
-      if (openingParsed.error) {
-        return res.status(400).json({ message: openingParsed.error });
-      }
-      openingBalance = openingParsed.value;
-    }
+    const openingBalance = previousDayClosingBalance;
 
     const cashBalance = calculateCashBalance({
       openingBalance,
@@ -259,6 +271,8 @@ async function updateTodaySales(req, res, next) {
       { date: today },
       {
         $set: {
+          funzoneQrAmount,
+          trainQrAmount,
           qrAmount,
           cashAmount,
           totalAmount,
@@ -279,10 +293,11 @@ async function updateTodaySales(req, res, next) {
     return res.status(200).json({
       message: "Today's Funzone sales updated successfully.",
       sale: formatSaleDoc(updated),
+      serverDate: getServerDateInfo(),
       cashBalance: {
         date: today,
         previousDayClosingBalance,
-        hasExplicitOpeningBalance: true,
+        hasExplicitOpeningBalance: false,
         ...cashBalance,
       },
     });
@@ -297,12 +312,14 @@ async function updateTodaySales(req, res, next) {
  */
 async function getTodaySales(_req, res, next) {
   try {
-    const today = getTodayIST();
+    const serverDate = getServerDateInfo();
+    const today = serverDate.iso;
     const sale = await DailySales.findOne({ date: today }).populate('employeeId', 'name username');
     const cashBalance = await getDailyBalanceForDate(today, sale);
     return res.status(200).json({
       date: today,
       displayDate: formatDateDisplay(today),
+      serverDate,
       submitted: Boolean(sale),
       sale: sale ? formatSaleDoc(sale) : null,
       cashBalance,

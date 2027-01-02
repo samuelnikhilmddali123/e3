@@ -166,11 +166,25 @@ async function getDailyBalanceForDate(targetDate, saleDoc = undefined) {
 
   const cashAmount = sale ? roundCurrency(sale.cashAmount || 0) : 0;
   const qrAmount = sale ? roundCurrency(sale.qrAmount || 0) : 0;
+  const funzoneQrAmount = sale
+    ? typeof sale.funzoneQrAmount === 'number' && Number.isFinite(sale.funzoneQrAmount)
+      ? roundCurrency(sale.funzoneQrAmount)
+      : qrAmount
+    : 0;
+  const trainQrAmount = sale
+    ? typeof sale.trainQrAmount === 'number' && Number.isFinite(sale.trainQrAmount)
+      ? roundCurrency(sale.trainQrAmount)
+      : 0
+    : 0;
+  const hasData = Boolean(sale) || totalExpenses > 0 || shopRentCash > 0;
 
   return {
     date: targetDate,
     previousDayClosingBalance,
     hasExplicitOpeningBalance: Boolean(hasExplicitOpening),
+    hasData,
+    funzoneQrAmount,
+    trainQrAmount,
     ...calculateCashBalance({
       openingBalance,
       cashAmount,

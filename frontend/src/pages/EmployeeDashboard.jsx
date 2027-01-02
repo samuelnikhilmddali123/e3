@@ -14,10 +14,13 @@ import {
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
 import DailyCashSummary from '../components/DailyCashSummary';
+import GraceWindowBanner from '../components/GraceWindowBanner';
+import { useAuth } from '../context/AuthContext';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR, formatTimeIST } from '../services/formatters';
 
 export default function EmployeeDashboard() {
+  const { serverDate: authServerDate, refreshAuth } = useAuth();
   const [salesData, setSalesData] = useState(null);
   const [expensesData, setExpensesData] = useState(null);
   const [shopRentData, setShopRentData] = useState(null);
@@ -47,6 +50,13 @@ export default function EmployeeDashboard() {
     loadToday();
   }, [loadToday]);
 
+  const handleRollover = useCallback(() => {
+    refreshAuth();
+    loadToday();
+  }, [refreshAuth, loadToday]);
+
+  const effectiveServerDate = salesData?.serverDate || authServerDate;
+  const isGracePeriod = Boolean(effectiveServerDate?.isGracePeriod);
   const sale = salesData?.sale || null;
   const displayDate = salesData?.displayDate || expensesData?.displayDate || '—';
   const expenses = expensesData?.expenses || [];
@@ -57,15 +67,26 @@ export default function EmployeeDashboard() {
   return (
     <AppLayout
       title="Manager Dashboard"
-      subtitle={`Today's Funzone sales & expenses summary (${displayDate})`}
+      subtitle={
+        isGracePeriod
+          ? `Add yesterday's records (${displayDate}) — Open until 3:00 AM IST`
+          : `Today's Funzone sales & expenses summary (${displayDate})`
+      }
     >
       <AlertMessage type="danger" message={error} />
+
+      <GraceWindowBanner
+        serverDate={effectiveServerDate}
+        hasSales={Boolean(sale)}
+        showActions
+        onRollover={handleRollover}
+      />
 
       {/* Summary KPI Cards */}
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-top">
-            <span className="stat-label">Today&apos;s Date</span>
+            <span className="stat-label">{isGracePeriod ? "Active Date (Yesterday)" : "Today's Date"}</span>
             <span className="stat-icon">
               <CalendarDays size={18} />
             </span>
@@ -73,7 +94,9 @@ export default function EmployeeDashboard() {
           <div className="stat-value" style={{ fontSize: 21 }}>
             {loading ? '...' : displayDate}
           </div>
-          <div className="stat-hint">Asia/Kolkata (IST)</div>
+          <div className="stat-hint">
+            {isGracePeriod ? 'Open until 3:00 AM IST' : 'Asia/Kolkata (IST)'}
+          </div>
         </div>
 
         <div className="stat-card">
@@ -84,7 +107,11 @@ export default function EmployeeDashboard() {
             </span>
           </div>
           <div className="stat-value">{loading ? '...' : formatINR(sale?.qrAmount || 0)}</div>
-          <div className="stat-hint">{sale ? 'Submitted' : 'Not submitted yet'}</div>
+          <div className="stat-hint">
+            {sale
+              ? `Funzone ${formatINR(sale.funzoneQrAmount ?? sale.qrAmount)} • Train ${formatINR(sale.trainQrAmount ?? 0)}`
+              : 'Not submitted yet'}
+          </div>
         </div>
 
         <div className="stat-card">
@@ -180,9 +207,12 @@ export default function EmployeeDashboard() {
           openingBalance={salesData?.cashBalance?.openingBalance ?? 0}
           cashAmount={sale?.cashAmount ?? 0}
           qrAmount={sale?.qrAmount ?? 0}
+          funzoneQrAmount={sale ? (sale.funzoneQrAmount ?? sale.qrAmount) : 0}
+          trainQrAmount={sale?.trainQrAmount ?? 0}
           shopRentCash={totalShopRent}
           totalExpenses={totalExpenses}
           previousDayClosingBalance={salesData?.cashBalance?.previousDayClosingBalance}
+          hasData={Boolean(sale) || shopRents.length > 0 || expenses.length > 0}
         />
       )}
 
@@ -207,7 +237,8 @@ export default function EmployeeDashboard() {
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th className="num">Funzone QR + Train QR</th>
+                    <th className="num">Funzone QR</th>
+                    <th className="num">Train QR</th>
                     <th className="num">Funzone Cash + Train Cash</th>
                     <th className="num">Total Sales</th>
                     <th>Submitted By</th>
@@ -217,7 +248,8 @@ export default function EmployeeDashboard() {
                 <tbody>
                   <tr>
                     <td>{sale.displayDate}</td>
-                    <td className="num">{formatINR(sale.qrAmount)}</td>
+                    <td className="num">{formatINR(sale.funzoneQrAmount ?? sale.qrAmount)}</td>
+                    <td className="num">{formatINR(sale.trainQrAmount ?? 0)}</td>
                     <td className="num">{formatINR(sale.cashAmount)}</td>
                     <td className="num">
                       <strong>{formatINR(sale.totalAmount)}</strong>

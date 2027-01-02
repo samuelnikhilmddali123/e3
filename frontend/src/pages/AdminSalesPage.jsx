@@ -179,7 +179,9 @@ export default function AdminSalesPage() {
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th className="num">QR Sales</th>
+                  <th className="num">Funzone QR</th>
+                  <th className="num">Train QR</th>
+                  <th className="num">Total QR</th>
                   <th className="num">Cash Sales</th>
                   <th className="num">Total Sales</th>
                   <th>Manager</th>
@@ -189,6 +191,8 @@ export default function AdminSalesPage() {
                 {sales.map((s) => (
                   <tr key={s.id}>
                     <td>{s.displayDate}</td>
+                    <td className="num">{formatINR(s.funzoneQrAmount ?? s.qrAmount)}</td>
+                    <td className="num">{formatINR(s.trainQrAmount ?? 0)}</td>
                     <td className="num">{formatINR(s.qrAmount)}</td>
                     <td className="num">{formatINR(s.cashAmount)}</td>
                     <td className="num">
@@ -201,6 +205,14 @@ export default function AdminSalesPage() {
               <tfoot>
                 <tr>
                   <td>Total ({totals.count} {totals.count === 1 ? 'day' : 'days'})</td>
+                  <td className="num">
+                    {formatINR(
+                      sales.reduce((sum, s) => sum + (s.funzoneQrAmount ?? s.qrAmount ?? 0), 0)
+                    )}
+                  </td>
+                  <td className="num">
+                    {formatINR(sales.reduce((sum, s) => sum + (s.trainQrAmount ?? 0), 0))}
+                  </td>
                   <td className="num">{formatINR(totals.qrSales)}</td>
                   <td className="num">{formatINR(totals.cashSales)}</td>
                   <td className="num">{formatINR(totals.totalSales)}</td>

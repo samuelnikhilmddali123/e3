@@ -6,6 +6,7 @@ const { formatSaleDoc } = require('./salesController');
 const { formatExpenseDoc } = require('./expenseController');
 const {
   getTodayIST,
+  getServerDateInfo,
   getCurrentMonthIST,
   getWeekRange,
   getMonthRange,
@@ -161,10 +162,7 @@ async function getSummary(req, res, next) {
     });
 
     return res.status(200).json({
-      serverDate: {
-        iso: today,
-        display: formatDateDisplay(today),
-      },
+      serverDate: getServerDateInfo(),
       summary: {
         totalSales,
         qrCollections,
@@ -444,12 +442,24 @@ async function generateReportData(queryParams) {
       startDate,
       endDate,
       summary,
-      columns: ['Date', 'QR Sales (₹)', 'Manager'],
-      rows: salesDocs.map((d) => [
-        formatDateDisplay(d.date),
-        roundCurrency(d.qrAmount),
-        d.employeeId?.name || 'Unknown',
-      ]),
+      columns: ['Date', 'Funzone QR (₹)', 'Train QR (₹)', 'Total QR (₹)', 'Manager'],
+      rows: salesDocs.map((d) => {
+        const fz =
+          typeof d.funzoneQrAmount === 'number' && Number.isFinite(d.funzoneQrAmount)
+            ? roundCurrency(d.funzoneQrAmount)
+            : roundCurrency(d.qrAmount);
+        const tr =
+          typeof d.trainQrAmount === 'number' && Number.isFinite(d.trainQrAmount)
+            ? roundCurrency(d.trainQrAmount)
+            : 0;
+        return [
+          formatDateDisplay(d.date),
+          fz,
+          tr,
+          roundCurrency(d.qrAmount),
+          d.employeeId?.name || 'Unknown',
+        ];
+      }),
     };
   }
 
@@ -532,6 +542,9 @@ async function generateReportData(queryParams) {
       endDate,
       summary: {
         ...summary,
+        hasData: dailyCashBalance.hasData,
+        funzoneQrAmount: dailyCashBalance.funzoneQrAmount,
+        trainQrAmount: dailyCashBalance.trainQrAmount,
         openingBalance: dailyCashBalance.openingBalance,
         shopRentCash: dailyCashBalance.shopRentCash,
         totalCashIn: dailyCashBalance.totalCashIn,
@@ -547,7 +560,9 @@ async function generateReportData(queryParams) {
         'Available Cash (₹)',
         'Expenses (₹)',
         'Closing Cash Balance (₹)',
-        'Funzone QR + Train QR - Online Only (₹)',
+        'Funzone QR (₹)',
+        'Train QR (₹)',
+        'Total QR - Online Only (₹)',
         'Total Funzone Sales (₹)',
         'Sales Manager',
       ],
@@ -561,6 +576,8 @@ async function generateReportData(queryParams) {
           dailyCashBalance.availableCash,
           dailyCashBalance.totalExpenses,
           dailyCashBalance.closingBalance,
+          dailyCashBalance.funzoneQrAmount,
+          dailyCashBalance.trainQrAmount,
           dailyCashBalance.qrAmount,
           dailyCashBalance.totalSales,
           combinedRows[0]?.salesEmployee || '-',
@@ -617,7 +634,13 @@ async function exportReportCSV(req, res, next) {
 
     const totalRow =
       report.type === 'qr'
-        ? ['TOTAL', report.summary.totalQR, '']
+        ? [
+            'TOTAL',
+            report.rows.reduce((s, r) => s + Number(r[1] || 0), 0),
+            report.rows.reduce((s, r) => s + Number(r[2] || 0), 0),
+            report.summary.totalQR,
+            '',
+          ]
         : report.type === 'cash'
         ? ['TOTAL', report.summary.totalCash, '']
         : report.type === 'expense'
@@ -632,6 +655,8 @@ async function exportReportCSV(req, res, next) {
             report.summary.availableCash,
             report.summary.totalExpenses,
             report.summary.closingBalance,
+            report.summary.funzoneQrAmount,
+            report.summary.trainQrAmount,
             report.summary.totalQR,
             report.summary.totalSales,
             '',

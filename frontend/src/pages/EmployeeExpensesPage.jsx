@@ -3,12 +3,13 @@ import { Plus, CalendarDays, User, Pencil, Save, X } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
 import DailyCashSummary from '../components/DailyCashSummary';
+import GraceWindowBanner from '../components/GraceWindowBanner';
 import { useAuth } from '../context/AuthContext';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR, formatTimeIST } from '../services/formatters';
 
 export default function EmployeeExpensesPage() {
-  const { user } = useAuth();
+  const { user, serverDate: authServerDate, refreshAuth } = useAuth();
   const [expensesData, setExpensesData] = useState({ displayDate: '', totalExpenses: 0, expenses: [] });
   const [salesState, setSalesState] = useState(null);
   const [todayShopRent, setTodayShopRent] = useState(0);
@@ -42,6 +43,13 @@ export default function EmployeeExpensesPage() {
     loadExpenses();
   }, [loadExpenses]);
 
+  const handleRollover = useCallback(() => {
+    refreshAuth();
+    loadExpenses();
+  }, [refreshAuth, loadExpenses]);
+
+  const effectiveServerDate = expensesData?.serverDate || salesState?.serverDate || authServerDate;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -70,6 +78,7 @@ export default function EmployeeExpensesPage() {
         setEditingExpense(null);
       } else {
         const { data } = await api.post('/expenses', {
+          date: expensesData.date,
           itemName: trimmedName,
           amount: numAmount,
         });
@@ -112,6 +121,11 @@ export default function EmployeeExpensesPage() {
       title="Expenses"
       subtitle="Add today's expenses — multiple entries per day are allowed"
     >
+      <GraceWindowBanner
+        serverDate={effectiveServerDate}
+        hasSales={Boolean(salesState?.sale)}
+        onRollover={handleRollover}
+      />
       <div className="split-grid">
         {/* Entry Form */}
         <div className="card">
@@ -301,9 +315,17 @@ export default function EmployeeExpensesPage() {
             openingBalance={salesState?.cashBalance?.openingBalance ?? 0}
             cashAmount={salesState?.sale?.cashAmount ?? 0}
             qrAmount={salesState?.sale?.qrAmount ?? 0}
+            funzoneQrAmount={salesState?.sale ? (salesState.sale.funzoneQrAmount ?? salesState.sale.qrAmount) : 0}
+            trainQrAmount={salesState?.sale?.trainQrAmount ?? 0}
             shopRentCash={todayShopRent}
             totalExpenses={liveTotalExpenses}
             previousDayClosingBalance={salesState?.cashBalance?.previousDayClosingBalance}
+            hasData={
+              Boolean(salesState?.sale) ||
+              expensesData.expenses.length > 0 ||
+              todayShopRent > 0 ||
+              validPendingAmount > 0
+            }
           />
         </div>
       )}

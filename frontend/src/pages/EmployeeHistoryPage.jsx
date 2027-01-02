@@ -115,8 +115,12 @@ export default function EmployeeHistoryPage() {
                 </div>
               </div>
               <div className="stat-card">
-                <span className="stat-label">Funzone QR + Train QR</span>
-                <div className="stat-value">{formatINR(sale?.qrAmount || 0)}</div>
+                <span className="stat-label">Funzone QR</span>
+                <div className="stat-value">{formatINR(sale ? (sale.funzoneQrAmount ?? sale.qrAmount) : 0)}</div>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">Train QR</span>
+                <div className="stat-value">{formatINR(sale?.trainQrAmount || 0)}</div>
               </div>
               <div className="stat-card">
                 <span className="stat-label">Funzone Cash + Train Cash</span>
@@ -138,9 +142,12 @@ export default function EmployeeHistoryPage() {
               openingBalance={salesResult?.cashBalance?.openingBalance ?? 0}
               cashAmount={sale?.cashAmount ?? 0}
               qrAmount={sale?.qrAmount ?? 0}
+              funzoneQrAmount={sale ? (sale.funzoneQrAmount ?? sale.qrAmount) : 0}
+              trainQrAmount={sale?.trainQrAmount ?? 0}
               shopRentCash={totalShopRent}
               totalExpenses={totalExpenses}
               previousDayClosingBalance={salesResult?.cashBalance?.previousDayClosingBalance}
+              hasData={Boolean(sale) || shopRents.length > 0 || expenses.length > 0}
             />
 
             <div className="card">
@@ -155,7 +162,8 @@ export default function EmployeeHistoryPage() {
                     <thead>
                       <tr>
                         <th>Date</th>
-                        <th className="num">Funzone QR + Train QR</th>
+                        <th className="num">Funzone QR</th>
+                        <th className="num">Train QR</th>
                         <th className="num">Funzone Cash + Train Cash</th>
                         <th className="num">Total Sales</th>
                         <th>Manager</th>
@@ -165,7 +173,8 @@ export default function EmployeeHistoryPage() {
                     <tbody>
                       <tr>
                         <td>{sale.displayDate}</td>
-                        <td className="num">{formatINR(sale.qrAmount)}</td>
+                        <td className="num">{formatINR(sale.funzoneQrAmount ?? sale.qrAmount)}</td>
+                        <td className="num">{formatINR(sale.trainQrAmount ?? 0)}</td>
                         <td className="num">{formatINR(sale.cashAmount)}</td>
                         <td className="num">
                           <strong>{formatINR(sale.totalAmount)}</strong>

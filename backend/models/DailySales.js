@@ -13,6 +13,14 @@ const dailySalesSchema = new mongoose.Schema(
       required: [true, 'QR sales amount is required'],
       min: [0, 'QR sales amount cannot be negative'],
     },
+    funzoneQrAmount: {
+      type: Number,
+      min: [0, 'Funzone QR sales amount cannot be negative'],
+    },
+    trainQrAmount: {
+      type: Number,
+      min: [0, 'Train QR sales amount cannot be negative'],
+    },
     cashAmount: {
       type: Number,
       required: [true, 'Cash sales amount is required'],

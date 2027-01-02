@@ -13,15 +13,21 @@ export default function DailyCashSummary({
   openingBalance = 0,
   cashAmount = 0,
   qrAmount = 0,
+  funzoneQrAmount,
+  trainQrAmount,
   shopRentCash = 0,
   totalExpenses = 0,
   compact = false,
   previousDayClosingBalance,
   carryForwardNote,
+  hasData = true,
 }) {
   const opening = roundINR(openingBalance);
   const cash = roundINR(cashAmount);
-  const qr = roundINR(qrAmount);
+  const hasSplitQr = funzoneQrAmount !== undefined || trainQrAmount !== undefined;
+  const fzQr = hasSplitQr ? roundINR(funzoneQrAmount || 0) : roundINR(qrAmount);
+  const trQr = hasSplitQr ? roundINR(trainQrAmount || 0) : 0;
+  const qr = hasSplitQr ? roundINR(fzQr + trQr) : roundINR(qrAmount);
   const rent = roundINR(shopRentCash);
   const expenses = roundINR(totalExpenses);
 
@@ -53,50 +59,65 @@ export default function DailyCashSummary({
             <strong>{formatINR(opening)}</strong>
           </div>
 
-          <div className="cash-simple-gap" />
+          {!hasData ? (
+            <div className="cash-simple-empty">
+              No entries added yet. Calculation will appear once sales, shop rent, or expenses are added.
+            </div>
+          ) : (
+            <>
+              <div className="cash-simple-gap" />
 
-          <div className="cash-simple-row is-qr">
-            <span>
-              Funzone QR + Train QR
-              <small> (Online only — not in cash)</small>
-            </span>
-            <strong>{formatINR(qr)}</strong>
-          </div>
-          <div className="cash-simple-row">
-            <span>Funzone Cash + Train Cash</span>
-            <strong>{formatINR(cash)}</strong>
-          </div>
-          <div className="cash-simple-row">
-            <span>Shop Rent (Cash)</span>
-            <strong>{formatINR(rent)}</strong>
-          </div>
+              <div className="cash-simple-row is-qr">
+                <span>
+                  Funzone QR
+                  <small> (Online only — not in cash)</small>
+                </span>
+                <strong>{formatINR(fzQr)}</strong>
+              </div>
+              <div className="cash-simple-row is-qr">
+                <span>
+                  Train QR
+                  <small> (Online only — not in cash)</small>
+                </span>
+                <strong>{formatINR(trQr)}</strong>
+              </div>
+              <div className="cash-simple-row">
+                <span>Funzone Cash + Train Cash</span>
+                <strong>{formatINR(cash)}</strong>
+              </div>
+              <div className="cash-simple-row">
+                <span>Shop Rent (Cash)</span>
+                <strong>{formatINR(rent)}</strong>
+              </div>
 
-          <div className="cash-simple-gap" />
+              <div className="cash-simple-gap" />
 
-          <div className="cash-simple-row">
-            <span>Total Cash</span>
-            <strong>{formatINR(totalCash)}</strong>
-          </div>
-          <div className="cash-simple-row is-expense">
-            <span>Expenses (Cash Only)</span>
-            <strong>&minus; {formatINR(expenses)}</strong>
-          </div>
+              <div className="cash-simple-row">
+                <span>Total Cash</span>
+                <strong>{formatINR(totalCash)}</strong>
+              </div>
+              <div className="cash-simple-row is-expense">
+                <span>Expenses (Cash Only)</span>
+                <strong>&minus; {formatINR(expenses)}</strong>
+              </div>
 
-          <div className="cash-simple-gap" />
+              <div className="cash-simple-gap" />
 
-          <div
-            className={`cash-simple-row is-closing ${
-              closingBalance >= 0 ? 'is-positive' : 'is-negative'
-            }`}
-          >
-            <span>Closing Cash</span>
-            <strong>{formatINR(closingBalance)}</strong>
-          </div>
+              <div
+                className={`cash-simple-row is-closing ${
+                  closingBalance >= 0 ? 'is-positive' : 'is-negative'
+                }`}
+              >
+                <span>Closing Cash</span>
+                <strong>{formatINR(closingBalance)}</strong>
+              </div>
 
-          <div className="cash-simple-row is-collection">
-            <span>Today&apos;s Collection</span>
-            <strong>{formatINR(todayCollection)}</strong>
-          </div>
+              <div className="cash-simple-row is-collection">
+                <span>Today&apos;s Collection</span>
+                <strong>{formatINR(todayCollection)}</strong>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { getTodayIST, formatDateDisplay, TIMEZONE } = require('../utils/dateUtils');
+const { getServerDateInfo } = require('../utils/dateUtils');
 
 function signToken(user) {
   return jwt.sign(
@@ -47,17 +47,12 @@ async function login(req, res, next) {
     }
 
     const token = signToken(user);
-    const today = getTodayIST();
 
     return res.status(200).json({
       message: 'Login successful.',
       token,
       user: user.toSafeJSON(),
-      serverDate: {
-        iso: today,
-        display: formatDateDisplay(today),
-        timezone: TIMEZONE,
-      },
+      serverDate: getServerDateInfo(),
     });
   } catch (err) {
     return next(err);
@@ -69,14 +64,9 @@ async function login(req, res, next) {
  * Returns the authenticated user's profile and current IST server date.
  */
 async function getMe(req, res) {
-  const today = getTodayIST();
   return res.status(200).json({
     user: req.user.toSafeJSON(),
-    serverDate: {
-      iso: today,
-      display: formatDateDisplay(today),
-      timezone: TIMEZONE,
-    },
+    serverDate: getServerDateInfo(),
   });
 }
 

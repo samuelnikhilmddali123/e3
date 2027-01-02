@@ -10,7 +10,7 @@ const expenseRoutes = require('./routes/expenseRoutes');
 const shopRentRoutes = require('./routes/shopRentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
-const { getTodayIST, formatDateDisplay, TIMEZONE } = require('./utils/dateUtils');
+const { getServerDateInfo } = require('./utils/dateUtils');
 
 const app = express();
 
@@ -44,15 +44,10 @@ app.use(express.json({ limit: '100kb' }));
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  const today = getTodayIST();
   res.status(200).json({
     status: 'ok',
     service: 'ETHREE Food Court API',
-    serverDate: {
-      iso: today,
-      display: formatDateDisplay(today),
-      timezone: TIMEZONE,
-    },
+    serverDate: getServerDateInfo(),
     configured: {
       mongoUri: Boolean(process.env.MONGODB_URI),
       jwtSecret: Boolean(process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 16),

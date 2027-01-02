@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Expense = require('../models/Expense');
 const {
   getTodayIST,
+  getServerDateInfo,
   formatDateDisplay,
   normalizeDateInput,
   roundCurrency,
@@ -156,7 +157,8 @@ async function updateTodayExpense(req, res, next) {
  */
 async function getTodayExpenses(_req, res, next) {
   try {
-    const today = getTodayIST();
+    const serverDate = getServerDateInfo();
+    const today = serverDate.iso;
     const expenses = await Expense.find({ date: today })
       .sort({ createdAt: -1 })
       .populate('employeeId', 'name username');
@@ -168,6 +170,7 @@ async function getTodayExpenses(_req, res, next) {
     return res.status(200).json({
       date: today,
       displayDate: formatDateDisplay(today),
+      serverDate,
       totalExpenses,
       count: expenses.length,
       expenses: expenses.map(formatExpenseDoc),

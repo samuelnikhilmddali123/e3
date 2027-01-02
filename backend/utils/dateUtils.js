@@ -1,4 +1,5 @@
 const TIMEZONE = 'Asia/Kolkata';
+const BUSINESS_DAY_CUTOFF_HOUR = 3; // Business day rolls over at 03:00 AM IST
 
 const isoDateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIMEZONE,
@@ -7,15 +8,72 @@ const isoDateFormatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/**
- * Returns today's calendar date in Asia/Kolkata as YYYY-MM-DD.
- */
-function getTodayIST() {
-  const parts = isoDateFormatter.formatToParts(new Date());
+const istDateTimeFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+function formatISTCalendarDate(date = new Date()) {
+  const parts = isoDateFormatter.formatToParts(date);
   const year = parts.find((p) => p.type === 'year').value;
   const month = parts.find((p) => p.type === 'month').value;
   const day = parts.find((p) => p.type === 'day').value;
   return `${year}-${month}-${day}`;
+}
+
+function getISTClockParts(date = new Date()) {
+  const parts = istDateTimeFormatter.formatToParts(date);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  let hour = Number(get('hour'));
+  if (hour === 24) hour = 0;
+  return {
+    calendarIso: `${get('year')}-${get('month')}-${get('day')}`,
+    hour,
+    minute: Number(get('minute')),
+    second: Number(get('second')),
+  };
+}
+
+/**
+ * Returns the active business date in Asia/Kolkata as YYYY-MM-DD.
+ * Between 00:00 and 02:59:59 IST, the business date stays on the previous
+ * calendar day so late-night closing records can still be entered until 3:00 AM IST.
+ */
+function getTodayIST(now = new Date()) {
+  const shifted = new Date(now.getTime() - BUSINESS_DAY_CUTOFF_HOUR * 60 * 60 * 1000);
+  return formatISTCalendarDate(shifted);
+}
+
+/**
+ * Returns server business date & grace-window metadata (00:00–03:00 AM IST).
+ */
+function getServerDateInfo(now = new Date()) {
+  const businessIso = getTodayIST(now);
+  const clock = getISTClockParts(now);
+  const isGracePeriod = clock.hour < BUSINESS_DAY_CUTOFF_HOUR;
+  const cutoffAtMs = isGracePeriod
+    ? Date.parse(`${clock.calendarIso}T0${BUSINESS_DAY_CUTOFF_HOUR}:00:00.000+05:30`)
+    : null;
+  const remainingMs = isGracePeriod ? Math.max(0, cutoffAtMs - now.getTime()) : 0;
+
+  return {
+    iso: businessIso,
+    display: formatDateDisplay(businessIso),
+    calendarIso: clock.calendarIso,
+    calendarDisplay: formatDateDisplay(clock.calendarIso),
+    isGracePeriod,
+    cutoffHourIST: BUSINESS_DAY_CUTOFF_HOUR,
+    cutoffIso: cutoffAtMs ? new Date(cutoffAtMs).toISOString() : null,
+    remainingMs,
+    serverNowIso: now.toISOString(),
+    timezone: TIMEZONE,
+  };
 }
 
 /**
@@ -157,7 +215,9 @@ function roundCurrency(value) {
 
 module.exports = {
   TIMEZONE,
+  BUSINESS_DAY_CUTOFF_HOUR,
   getTodayIST,
+  getServerDateInfo,
   getCurrentMonthIST,
   isValidISODate,
   isValidMonth,

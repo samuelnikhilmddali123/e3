@@ -3,12 +3,13 @@ import { Plus, CalendarDays, User, Pencil, Save, X, Store } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import AlertMessage from '../components/AlertMessage';
 import DailyCashSummary from '../components/DailyCashSummary';
+import GraceWindowBanner from '../components/GraceWindowBanner';
 import { useAuth } from '../context/AuthContext';
 import api, { getErrorMessage } from '../services/api';
 import { formatINR, formatTimeIST } from '../services/formatters';
 
 export default function EmployeeShopRentPage() {
-  const { user } = useAuth();
+  const { user, serverDate: authServerDate, refreshAuth } = useAuth();
   const [rentData, setRentData] = useState({ displayDate: '', totalShopRent: 0, shopRents: [] });
   const [salesState, setSalesState] = useState(null);
   const [totalExpenses, setTotalExpenses] = useState(0);
@@ -42,6 +43,13 @@ export default function EmployeeShopRentPage() {
     loadData();
   }, [loadData]);
 
+  const handleRollover = useCallback(() => {
+    refreshAuth();
+    loadData();
+  }, [refreshAuth, loadData]);
+
+  const effectiveServerDate = rentData?.serverDate || salesState?.serverDate || authServerDate;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -70,6 +78,7 @@ export default function EmployeeShopRentPage() {
         setEditingRent(null);
       } else {
         const { data } = await api.post('/shop-rents', {
+          date: rentData.date,
           shopName: trimmedName,
           amount: numAmount,
         });
@@ -117,6 +126,11 @@ export default function EmployeeShopRentPage() {
       title="Shop Rent (Cash)"
       subtitle="Record cash rent paid by ETHREE shopkeepers — added directly to physical cash"
     >
+      <GraceWindowBanner
+        serverDate={effectiveServerDate}
+        hasSales={Boolean(salesState?.sale)}
+        onRollover={handleRollover}
+      />
       <div className="split-grid">
         {/* Entry Form */}
         <div className="card">
@@ -320,9 +334,17 @@ export default function EmployeeShopRentPage() {
             openingBalance={salesState?.cashBalance?.openingBalance ?? 0}
             cashAmount={salesState?.sale?.cashAmount ?? 0}
             qrAmount={salesState?.sale?.qrAmount ?? 0}
+            funzoneQrAmount={salesState?.sale ? (salesState.sale.funzoneQrAmount ?? salesState.sale.qrAmount) : 0}
+            trainQrAmount={salesState?.sale?.trainQrAmount ?? 0}
             shopRentCash={liveTotalRent}
             totalExpenses={totalExpenses}
             previousDayClosingBalance={salesState?.cashBalance?.previousDayClosingBalance}
+            hasData={
+              Boolean(salesState?.sale) ||
+              rentData.shopRents.length > 0 ||
+              totalExpenses > 0 ||
+              validPendingAmount > 0
+            }
           />
         </div>
       )}
